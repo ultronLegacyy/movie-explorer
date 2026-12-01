@@ -41,3 +41,6 @@ docs/*.md
 
 # Archivos de bloqueo de LibreOffice / ONLYOFFICE
 .~lock.*#
+
+# Diseño del backend: se queda en local, no se sube (decisión del equipo)
+docs/backend/
