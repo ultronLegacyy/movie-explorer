@@ -486,6 +486,57 @@ button {
   font-size: min(10cqi, 30px);
 }
 
+/* Etiquetas de plan y estreno sobre la imagen (F2). */
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 2.5cqi;
+}
+
+.portada-arriba {
+  display: grid;
+  justify-items: start;
+  gap: 2.5cqi;
+}
+
+.portada-arriba .insignias {
+  margin: 0;
+}
+
+.insignia {
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  background: rgb(14 19 32 / 0.78);
+  font: 700 10.5px/1.2 var(--cuerpo);
+  letter-spacing: 0.08em;
+}
+
+.insignia-plata {
+  color: #d3d8e0;
+}
+
+.insignia-oro {
+  color: var(--acento);
+}
+
+.insignia-diamante {
+  color: #9ad8ff;
+}
+
+.insignia-estreno {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--fondo);
+}
+
+.vacio-acciones {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
 .info {
   display: flex;
   align-items: center;
