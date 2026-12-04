@@ -3,7 +3,7 @@ function EstadoCarga({ error, onReintentar }) {
   if (!error) {
     return (
       <div className="vacio" role="status">
-        Cargando…
+        Cargando catálogo…
       </div>
     )
   }
