@@ -7,7 +7,8 @@ import SelectorGenero from './components/SelectorGenero.jsx'
 import SelectorPlan, { PLANES } from './components/SelectorPlan.jsx'
 import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
-import { getGeneros, getTitulos } from './api.js'
+import ModalSesion from './components/ModalSesion.jsx'
+import { getGeneros, getTitulos, getYo, logout } from './api.js'
 import { useApi } from './useApi.js'
 
 // Título fijo del banner en Series y Películas.
@@ -34,6 +35,22 @@ function App() {
   const [plan, setPlan] = useState('todos')
   const [favoritos, setFavoritos] = useState(leerFavoritos)
   const [abierto, setAbierto] = useState(null) // id del título en el detalle
+
+  // Sesión (F3): la cookie httpOnly la maneja el navegador; aquí solo se guarda lo que responde
+  // GET /api/auth/yo. undefined = todavía no se sabe, null = sin sesión.
+  const [yo, setYo] = useState(undefined)
+  const [modoSesion, setModoSesion] = useState(null) // 'login' | 'registro' | null
+
+  // Al abrir la página se pregunta quién está: así recargar conserva la sesión.
+  useEffect(() => {
+    let vigente = true
+    getYo()
+      .then((datos) => vigente && setYo(datos))
+      .catch(() => vigente && setYo(null)) // sin backend se navega como visitante
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   // Catálogo completo y géneros: se piden una vez al abrir la página.
   const inicial = useApi((signal) => Promise.all([getTitulos({}, signal), getGeneros()]), 'catalogo')
@@ -76,6 +93,27 @@ function App() {
     setPlan('todos')
     setBusqueda('')
     window.scrollTo({ top: 0 })
+  }
+
+  // Después de iniciar sesión o crear la cuenta se vuelve a pedir yo (plan, compras y rentas).
+  const entrar = async ({ usuario }) => {
+    let datos
+    try {
+      datos = await getYo()
+    } catch {
+      datos = null
+    }
+    setYo(datos ?? { usuario, membresia: null, programadas: [], comprados: [], rentas: [] })
+    setModoSesion(null)
+  }
+
+  const salir = async () => {
+    try {
+      await logout()
+      setYo(null)
+    } catch (e) {
+      window.alert(e.message)
+    }
   }
 
   // Props que comparten todas las tarjetas
@@ -205,7 +243,15 @@ function App() {
 
   return (
     <>
-      <Navbar vista={vista} onVista={cambiarVista} busqueda={busqueda} onBusqueda={setBusqueda} />
+      <Navbar
+        vista={vista}
+        onVista={cambiarVista}
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
+        usuario={yo === undefined ? undefined : (yo?.usuario ?? null)}
+        onEntrar={() => setModoSesion('login')}
+        onSalir={salir}
+      />
       <main>{contenido}</main>
       <ModalDetalle
         item={itemAbierto}
@@ -215,6 +261,7 @@ function App() {
         onAbrir={setAbierto}
         onCerrar={() => setAbierto(null)}
       />
+      <ModalSesion modo={modoSesion} onModo={setModoSesion} onCerrar={() => setModoSesion(null)} onEntrar={entrar} />
     </>
   )
 }

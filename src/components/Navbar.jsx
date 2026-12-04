@@ -8,8 +8,9 @@ const ENLACES = [
   { vista: 'milista', texto: 'Mi lista' },
 ]
 
-// Barra superior: logo, enlaces (R4, R7) y buscador (R3).
-function Navbar({ vista, onVista, busqueda, onBusqueda }) {
+// Barra superior: logo, enlaces (R4, R7), buscador (R3) y cuenta (F3).
+//   usuario: { nombre, … } con sesión, null sin sesión, undefined mientras se pregunta al backend.
+function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, onEntrar, onSalir }) {
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [solida, setSolida] = useState(false)
   const campo = useRef(null)
@@ -78,6 +79,25 @@ function Navbar({ vista, onVista, busqueda, onBusqueda }) {
           maxLength={100}
         />
       </div>
+
+      {usuario !== undefined && (
+        <div className="cuenta">
+          {usuario ? (
+            <>
+              <span className="cuenta-nombre" title={usuario.email}>
+                {usuario.nombre}
+              </span>
+              <button type="button" className="btn-cuenta" onClick={onSalir}>
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn-cuenta" onClick={onEntrar}>
+              Iniciar sesión
+            </button>
+          )}
+        </div>
+      )}
     </nav>
   )
 }

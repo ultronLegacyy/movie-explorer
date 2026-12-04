@@ -839,10 +839,134 @@ button {
   gap: 12px;
 }
 
+/* ── Cuenta en la barra y ventana de sesión (F3) ── */
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cuenta-nombre {
+  max-width: 14ch;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-cuenta {
+  padding: 6px 12px;
+  border: 1px solid var(--texto-suave);
+  border-radius: 6px;
+  background: rgb(14 19 32 / 0.6);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn-cuenta:hover {
+  border-color: var(--texto);
+}
+
+.sesion {
+  width: min(420px, calc(100% - 24px));
+}
+
+.sesion-cuerpo {
+  display: grid;
+  gap: 18px;
+  padding: 28px clamp(18px, 5vw, 32px) 32px;
+}
+
+.sesion h2 {
+  margin: 0;
+  padding-right: 40px;
+  font: 900 40px/1 var(--titulos);
+  text-transform: uppercase;
+}
+
+.pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.pestanas button {
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--texto-suave);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestanas button[aria-pressed='true'] {
+  background: var(--borde);
+  color: var(--texto);
+}
+
+.formulario {
+  display: grid;
+  gap: 14px;
+}
+
+.formulario label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.formulario input {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 15px var(--cuerpo);
+}
+
+.formulario input:focus-visible {
+  border-color: var(--acento);
+}
+
+.ayuda {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.formulario .error {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #ff7a6b;
+  border-radius: 4px;
+  background: rgb(255 122 107 / 0.12);
+  color: #ffb3aa;
+  font-size: 14px;
+}
+
+.formulario .btn {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.formulario .btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 /* ── Pantallas chicas ── */
 @media (max-width: 700px) {
   .logo {
     font-size: 24px;
+  }
+
+  .cuenta-nombre {
+    display: none;
   }
 
   .enlaces {
