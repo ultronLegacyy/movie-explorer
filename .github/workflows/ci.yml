@@ -15,6 +15,22 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Base temporal solo para las pruebas de la API; se borra al terminar el job.
+    # «trust» evita guardar cualquier contraseña en el repositorio.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,6 +41,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Crear las tablas y cargar los datos
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f db/schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f db/datos.sql
       - run: npm test
 
   secrets:
