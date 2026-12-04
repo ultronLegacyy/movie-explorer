@@ -1,6 +1,8 @@
 import express from 'express'
 import { fileURLToPath } from 'node:url'
 import { pool } from './db.js'
+import { titulos } from './rutas/titulos.js'
+import { compras } from './rutas/compras.js'
 
 export const app = express()
 
@@ -12,6 +14,8 @@ app.get('/api/salud', async (req, res) => {
   await pool.query('SELECT 1')
   res.json({ ok: true })
 })
+
+app.use('/api', titulos, compras)
 
 // Cualquier ruta de /api que no exista responde en JSON, no con la página del frontend
 app.use('/api', (req, res) => {
