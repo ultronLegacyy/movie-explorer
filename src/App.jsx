@@ -9,7 +9,6 @@ import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
 import ModalSesion from './components/ModalSesion.jsx'
 import { getGeneros, getTitulos, getYo, logout } from './api.js'
-import { getGeneros, getTitulos } from './api.js'
 import { useApi } from './useApi.js'
 
 // Título fijo del banner en Series y Películas.
