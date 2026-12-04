@@ -9,8 +9,8 @@ const ENLACES = [
 ]
 
 // Barra superior: logo, enlaces (R4, R7), buscador (R3) y cuenta (F3).
-//   usuario: { nombre, … } con sesión, null sin sesión, undefined mientras se pregunta al backend.
-function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, onEntrar, onSalir }) {
+//   usuario: { nombre, email } de la sesión (sin sesión se muestra PaginaSesion, no esta barra).
+function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, onSalir }) {
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [solida, setSolida] = useState(false)
   const campo = useRef(null)
@@ -80,24 +80,14 @@ function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, onEntrar, onSal
         />
       </div>
 
-      {usuario !== undefined && (
-        <div className="cuenta">
-          {usuario ? (
-            <>
-              <span className="cuenta-nombre" title={usuario.email}>
-                {usuario.nombre}
-              </span>
-              <button type="button" className="btn-cuenta" onClick={onSalir}>
-                Cerrar sesión
-              </button>
-            </>
-          ) : (
-            <button type="button" className="btn-cuenta" onClick={onEntrar}>
-              Iniciar sesión
-            </button>
-          )}
-        </div>
-      )}
+      <div className="cuenta">
+        <span className="cuenta-nombre" title={usuario.email}>
+          {usuario.nombre}
+        </span>
+        <button type="button" className="btn-cuenta" onClick={onSalir}>
+          Cerrar sesión
+        </button>
+      </div>
     </nav>
   )
 }
