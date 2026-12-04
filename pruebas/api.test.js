@@ -162,3 +162,28 @@ test('B3: yo separa el plan en curso, los programados, comprados y rentas vigent
   assert.deepEqual(yo.comprados, ['dune'])
   assert.deepEqual(yo.rentas.map((r) => [r.tituloId, r.iniciadaEn]), [['arcane', null]])
 })
+
+test('B4: Mi lista es de cada usuario', { skip: sinBase }, async () => {
+  const registrar = async (nombre) =>
+    (await pedir('POST', '/auth/registro', { cuerpo: { nombre, email: correoPrueba(), password: 'secreta123' } })).cookie
+  const ana = await registrar('Ana')
+  const beto = await registrar('Beto')
+
+  assert.equal((await pedir('GET', '/favoritos')).status, 401)
+  assert.equal((await pedir('PUT', '/favoritos/dune')).status, 401)
+
+  assert.equal((await pedir('PUT', '/favoritos/dune', { cookie: ana })).status, 204)
+  assert.equal((await pedir('PUT', '/favoritos/dune', { cookie: ana })).status, 204)
+  assert.equal((await pedir('PUT', '/favoritos/coco', { cookie: ana })).status, 204)
+  assert.equal((await pedir('PUT', '/favoritos/no-existe', { cookie: ana })).status, 404)
+  assert.equal((await pedir('PUT', `/favoritos/${'x'.repeat(61)}`, { cookie: ana })).status, 404)
+  assert.deepEqual((await pedir('GET', '/favoritos', { cookie: ana })).datos.sort(), ['coco', 'dune'])
+
+  // Beto no ve ni puede borrar la lista de Ana
+  assert.deepEqual((await pedir('GET', '/favoritos', { cookie: beto })).datos, [])
+  assert.equal((await pedir('DELETE', '/favoritos/dune', { cookie: beto })).status, 204)
+  assert.deepEqual((await pedir('GET', '/favoritos', { cookie: ana })).datos.sort(), ['coco', 'dune'])
+
+  assert.equal((await pedir('DELETE', '/favoritos/dune', { cookie: ana })).status, 204)
+  assert.deepEqual((await pedir('GET', '/favoritos', { cookie: ana })).datos, ['coco'])
+})
