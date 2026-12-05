@@ -1066,13 +1066,112 @@ button {
   border-color: #ff7a6b;
 }
 
+/* Pantalla Planes (F4) */
+.cuenta-proximo {
+  color: var(--texto-suave);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.pantalla-planes {
+  width: 100%;
+}
+
+.pestanas.periodo {
+  display: inline-grid;
+  min-width: 220px;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+}
+
+.plan.en-curso {
+  box-shadow: 0 0 0 1px var(--color-plan);
+}
+
+.plan-vigencia {
+  margin: 14px 0 0;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.plan-accion {
+  display: grid;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.plan-accion .btn {
+  justify-content: center;
+}
+
+.aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--acento);
+  border-radius: 4px;
+  background: rgb(240 177 60 / 0.1);
+}
+
+.aviso-exito {
+  border-left-color: #6fd39a;
+  background: rgb(111 211 154 / 0.12);
+}
+
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acento);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.confirmar {
+  width: min(440px, calc(100% - 24px));
+}
+
+.confirmar h2 {
+  margin: 0;
+  padding-right: 40px;
+  font: 900 36px/1 var(--titulos);
+  text-transform: uppercase;
+}
+
+.confirmar-datos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.confirmar-datos div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.confirmar-datos dt {
+  color: var(--texto-suave);
+}
+
+.confirmar-datos dd {
+  margin: 0;
+  font-weight: 700;
+}
+
 /* ── Pantallas chicas ── */
 @media (max-width: 700px) {
   .logo {
     font-size: 24px;
   }
 
-  .cuenta-nombre {
+  .cuenta-nombre,
+  .cuenta-proximo {
     display: none;
   }
 
