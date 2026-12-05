@@ -104,7 +104,7 @@ export const logout = () => apiFetch('/api/auth/logout', { method: 'POST' })
 export const getTitulos = ({ q, tipo, genero, plan } = {}, signal) =>
   apiFetch(`/api/titulos${consulta({ q, tipo, genero, plan })}`, { signal })
 
-export const getTitulo = (id) => apiFetch(`/api/titulos/${enc(id)}`)
+export const getTitulo = (id, signal) => apiFetch(`/api/titulos/${enc(id)}`, { signal })
 
 export const verTitulo = (id) => apiFetch(`/api/titulos/${enc(id)}/ver`, { method: 'POST' })
 
