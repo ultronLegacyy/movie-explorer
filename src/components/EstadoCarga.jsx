@@ -1,9 +1,10 @@
 // Aviso de «Cargando…» o, si la petición falló, el mensaje del error con el botón «Reintentar».
-function EstadoCarga({ error, onReintentar }) {
+//   mensaje: texto mientras carga (por defecto «Cargando catálogo…»)
+function EstadoCarga({ error, onReintentar, mensaje = 'Cargando catálogo…' }) {
   if (!error) {
     return (
       <div className="vacio" role="status">
-        Cargando catálogo…
+        {mensaje}
       </div>
     )
   }

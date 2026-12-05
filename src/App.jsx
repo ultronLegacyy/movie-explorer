@@ -9,25 +9,14 @@ import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
 import PaginaSesion from './components/PaginaSesion.jsx'
 import PantallaPlanes from './components/PantallaPlanes.jsx'
+import PantallaCompras from './components/PantallaCompras.jsx'
 import { getGeneros, getTitulos } from './api.js'
 import { useApi } from './useApi.js'
 import { useAuth } from './sesion.jsx'
 
 // Título fijo del banner en Series y Películas.
 const DESTACADO = { series: 'stranger-things', peliculas: 'dune' }
-const CLAVE_FAVORITOS = 'favoritos'
 const ESPERA_BUSQUEDA = 300 // ms sin escribir antes de consultar al backend
-
-// Mi lista se guarda en el navegador para que no se pierda al recargar (pasa a la API en F7).
-// Se guardan solo los ids; los que ya no existan en el catálogo simplemente no se muestran.
-function leerFavoritos() {
-  try {
-    const guardados = JSON.parse(localStorage.getItem(CLAVE_FAVORITOS))
-    return Array.isArray(guardados) ? guardados.filter((id) => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
 
 function App() {
   // Estado de la aplicación
@@ -35,11 +24,12 @@ function App() {
   const [busqueda, setBusqueda] = useState('')
   const [genero, setGenero] = useState('todos')
   const [plan, setPlan] = useState('todos')
-  const [favoritos, setFavoritos] = useState(leerFavoritos)
   const [abierto, setAbierto] = useState(null) // id del título en el detalle
 
   // Sesión (F3): yo, cargandoSesion y cerrarSesion vienen del contexto global (src/sesion.jsx).
-  const { yo, cargandoSesion, cerrarSesion } = useAuth()
+  // Mi lista (F7) también vive ahí: viene de /api/favoritos, ya no de localStorage.
+  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, avisoFavoritos, cerrarAvisoFavoritos } =
+    useAuth()
 
   // Catálogo completo y géneros: se piden una vez al abrir la página.
   const inicial = useApi((signal) => Promise.all([getTitulos({}, signal), getGeneros()]), 'catalogo')
@@ -64,18 +54,8 @@ function App() {
     espera: texto ? ESPERA_BUSQUEDA : 0,
   })
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos))
-    } catch {
-      // Si el navegador no permite guardar, Mi lista funciona igual mientras la página esté abierta.
-    }
-  }, [favoritos])
 
   // Eventos
-  const alternarFavorito = (id) =>
-    setFavoritos((actuales) => (actuales.includes(id) ? actuales.filter((x) => x !== id) : [...actuales, id]))
-
   const cambiarVista = (nueva) => {
     setVista(nueva)
     setGenero('todos')
@@ -159,20 +139,8 @@ function App() {
     // Planes (F4): precios, plan en curso, próximo plan y contratar o cambiar de plan
     contenido = <PantallaPlanes />
   } else if (vista === 'compras') {
-    // Mis compras: el historial llega en F8.
-    contenido = (
-      <Cuadricula
-        titulo="Mis compras"
-        items={[]}
-        vacio={
-          <>
-            <strong>Muy pronto</strong>
-            Aquí verás tus compras, rentas y planes con su fecha, monto y vigencia.
-          </>
-        }
-        {...tarjetas}
-      />
-    )
+    // Mis compras (F8): historial de compras, rentas y planes
+    contenido = <PantallaCompras catalogo={catalogo} />
   } else if (vista === 'milista') {
     // Mi lista (R7)
     contenido = (
@@ -259,6 +227,14 @@ function App() {
         onSalir={salir}
       />
       <main>{contenido}</main>
+      {avisoFavoritos && (
+        <div className="aviso aviso-error aviso-flotante" role="alert">
+          {avisoFavoritos}
+          <button type="button" className="cerrar-aviso" onClick={cerrarAvisoFavoritos} aria-label="Cerrar aviso">
+            ×
+          </button>
+        </div>
+      )}
       <ModalDetalle
         item={itemAbierto}
         parecidos={parecidos}
