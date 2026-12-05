@@ -28,8 +28,7 @@ function App() {
 
   // Sesión (F3): yo, cargandoSesion y cerrarSesion vienen del contexto global (src/sesion.jsx).
   // Mi lista (F7) también vive ahí: viene de /api/favoritos, ya no de localStorage.
-  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, avisoFavoritos, cerrarAvisoFavoritos } =
-    useAuth()
+  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, mostrarAviso } = useAuth()
 
   // Catálogo completo y géneros: se piden una vez al abrir la página.
   const inicial = useApi((signal) => Promise.all([getTitulos({}, signal), getGeneros()]), 'catalogo')
@@ -69,7 +68,7 @@ function App() {
       await cerrarSesion()
       cambiarVista('inicio')
     } catch (e) {
-      window.alert(e.message)
+      mostrarAviso(`No se pudo cerrar la sesión. ${e.message}`)
     }
   }
 
@@ -227,14 +226,6 @@ function App() {
         onSalir={salir}
       />
       <main>{contenido}</main>
-      {avisoFavoritos && (
-        <div className="aviso aviso-error aviso-flotante" role="alert">
-          {avisoFavoritos}
-          <button type="button" className="cerrar-aviso" onClick={cerrarAvisoFavoritos} aria-label="Cerrar aviso">
-            ×
-          </button>
-        </div>
-      )}
       <ModalDetalle
         item={itemAbierto}
         parecidos={parecidos}

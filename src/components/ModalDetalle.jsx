@@ -72,6 +72,11 @@ function ModalDetalle({ item: delCatalogo, parecidos, esFavorito, onFavorito, on
                   <span>{duracion(item)}</span>
                 </div>
                 <p>{item.synopsis}</p>
+                {fresco.error && (
+                  <p className="acceso-leyenda" role="status">
+                    No se pudieron actualizar las vistas y precios ({fresco.error}). Se muestran los del catálogo.
+                  </p>
+                )}
                 <AccesoTitulo titulo={item} onVistas={(valor) => setVistas({ id: item.id, valor })} />
                 <div className="acciones">
                   <BotonFavorito item={item} esFavorito={esFavorito} onFavorito={onFavorito} conTexto />

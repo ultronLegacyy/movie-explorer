@@ -19,6 +19,18 @@ function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, proximo, 
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [solida, setSolida] = useState(false)
   const campo = useRef(null)
+  const barra = useRef(null)
+
+  // La barra puede ocupar uno, dos o tres renglones (celular, nombre largo, buscador abierto).
+  // Su altura real se guarda en --alto-nav para que el contenido nunca quede debajo de ella.
+  useEffect(() => {
+    const el = barra.current
+    const medir = () => document.documentElement.style.setProperty('--alto-nav', `${el.offsetHeight}px`)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
 
   // La barra pasa de transparente a sólida al bajar en la página.
   useEffect(() => {
@@ -38,7 +50,7 @@ function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, proximo, 
   }
 
   return (
-    <nav className={`nav${solida ? ' solida' : ''}`}>
+    <nav ref={barra} className={`nav${solida ? ' solida' : ''}`}>
       <h1 className="logo">
         <button
           type="button"
