@@ -22,6 +22,9 @@ export const IconoIzquierda = () => (
 export const IconoDerecha = () => (
   <svg {...base} strokeWidth="2.4"><path d="m9 5 7 7-7 7" /></svg>
 )
+export const IconoPlay = () => (
+  <svg {...base} fill="currentColor" stroke="none"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+)
 export const IconoSilencio = () => (
   <svg {...base} strokeWidth="2.2" strokeLinejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="m16 9.5 5 5M21 9.5l-5 5" /></svg>
 )
