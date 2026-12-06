@@ -8,8 +8,8 @@ import SelectorPlan, { PLANES } from './components/SelectorPlan.jsx'
 import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
 import PaginaSesion from './components/PaginaSesion.jsx'
-import ListaPlanes from './components/ListaPlanes.jsx'
-import { formatoFecha, getGeneros, getTitulos } from './api.js'
+import PantallaPlanes from './components/PantallaPlanes.jsx'
+import { getGeneros, getTitulos } from './api.js'
 import { useApi } from './useApi.js'
 import { useAuth } from './sesion.jsx'
 
@@ -156,20 +156,8 @@ function App() {
       />
     )
   } else if (vista === 'planes') {
-    // Planes: precios y plan en curso. Contratar o cambiar de plan llega en F4.
-    contenido = (
-      <section className="vista-cuadricula planes">
-        <div className="encabezado">
-          <h2>Planes</h2>
-        </div>
-        <p className="planes-nota">
-          {yo.membresia
-            ? `Tu plan en curso es ${yo.membresia.nombre}, vigente hasta el ${formatoFecha(yo.membresia.vigenteHasta)}.`
-            : 'Todavía no tienes un plan. Cada plan incluye todo lo del anterior.'}
-        </p>
-        <ListaPlanes enCurso={yo.membresia?.plan} />
-      </section>
-    )
+    // Planes (F4): precios, plan en curso, próximo plan y contratar o cambiar de plan
+    contenido = <PantallaPlanes />
   } else if (vista === 'compras') {
     // Mis compras: el historial llega en F8.
     contenido = (
@@ -267,6 +255,7 @@ function App() {
         onBusqueda={setBusqueda}
         usuario={yo.usuario}
         plan={yo.membresia?.nombre}
+        proximo={yo.programadas?.[0]}
         onSalir={salir}
       />
       <main>{contenido}</main>

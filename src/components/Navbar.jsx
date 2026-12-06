@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconoBuscar } from './Iconos.jsx'
+import { formatoFecha } from '../api.js'
 
 const ENLACES = [
   { vista: 'inicio', texto: 'Inicio' },
@@ -13,7 +14,8 @@ const ENLACES = [
 // Barra superior: logo, enlaces (R4, R7), buscador (R3) y cuenta (F3).
 //   usuario: { nombre, email } de la sesión (sin sesión se muestra PaginaSesion, no esta barra).
 //   plan:    nombre del plan en curso (yo.membresia.nombre), si tiene.
-function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, onSalir }) {
+//   proximo: primer plan programado (yo.programadas[0]), si tiene.
+function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, proximo, onSalir }) {
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [solida, setSolida] = useState(false)
   const campo = useRef(null)
@@ -90,6 +92,11 @@ function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, onSalir }
         {plan && (
           <span className="cuenta-plan" title="Plan en curso">
             {plan}
+          </span>
+        )}
+        {proximo && (
+          <span className="cuenta-proximo" title={`Empieza el ${formatoFecha(proximo.vigenteDesde)}`}>
+            Próximo: {proximo.nombre}
           </span>
         )}
         <button type="button" className="btn-cuenta" onClick={onSalir}>
