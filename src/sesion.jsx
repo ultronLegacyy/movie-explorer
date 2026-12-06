@@ -14,7 +14,8 @@ import { agregarFavorito, getFavoritos, getYo, logout, quitarFavorito } from './
 //   modoAuth, setModoAuth  pestaña activa del formulario de cuenta
 //   favoritos        ids de Mi lista (F7), de GET /api/favoritos; vacía sin sesión
 //   alternarFavorito(id)   agrega o quita de Mi lista (PUT o DELETE); sin sesión abre el formulario
-//   avisoFavoritos, cerrarAvisoFavoritos   mensaje si el backend no pudo guardar Mi lista
+//   mostrarAviso(texto), cerrarAviso()   aviso flotante en español para errores que no tienen
+//                    otro lugar en la pantalla (Mi lista, sesión, cerrar sesión)
 const ContextoSesion = createContext(null)
 
 export function SesionProvider({ children }) {
@@ -22,19 +23,22 @@ export function SesionProvider({ children }) {
   const [cargandoSesion, setCargandoSesion] = useState(true)
   const [modoAuth, setModoAuth] = useState('login')
   const [favoritos, setFavoritos] = useState([])
-  const [avisoFavoritos, setAvisoFavoritos] = useState(null)
+  const [aviso, setAviso] = useState(null)
 
   // getYo() ya convierte el 401 en null: sin sesión no es un error.
+  // Si falla por otra razón (sin conexión, 500), se avisa y se conserva lo que había:
+  // un error de red después de comprar no debe sacar al usuario de su sesión.
   const recargarYo = useCallback(async () => {
-    let datos
     try {
-      datos = await getYo()
-    } catch {
-      datos = null // sin conexión se trata como visitante; el formulario mostrará el error al intentar entrar
+      const datos = await getYo()
+      setYo(datos)
+      return datos
+    } catch (e) {
+      setAviso(`No se pudo comprobar tu sesión. ${e.message}`)
+      return undefined
+    } finally {
+      setCargandoSesion(false)
     }
-    setYo(datos)
-    setCargandoSesion(false)
-    return datos
   }, [])
 
   // Al abrir la página se pregunta quién está: así recargar (F5) conserva la sesión.
@@ -53,12 +57,11 @@ export function SesionProvider({ children }) {
   const idUsuario = yo?.usuario?.id
   useEffect(() => {
     setFavoritos([])
-    setAvisoFavoritos(null)
     if (!idUsuario) return
     let vigente = true
     getFavoritos()
       .then((ids) => vigente && setFavoritos(ids))
-      .catch((e) => vigente && setAvisoFavoritos(`No se pudo cargar Mi lista. ${e.message}`))
+      .catch((e) => vigente && setAviso(`No se pudo cargar Mi lista. ${e.message}`))
     return () => {
       vigente = false
     }
@@ -72,19 +75,20 @@ export function SesionProvider({ children }) {
         return
       }
       const estaba = favoritos.includes(id)
-      setAvisoFavoritos(null)
+      setAviso(null)
       setFavoritos((actuales) => (estaba ? actuales.filter((x) => x !== id) : [id, ...actuales]))
       try {
         if (estaba) await quitarFavorito(id)
         else await agregarFavorito(id)
       } catch (e) {
         setFavoritos((actuales) => (estaba ? [id, ...actuales.filter((x) => x !== id)] : actuales.filter((x) => x !== id)))
-        setAvisoFavoritos(`No se pudo ${estaba ? 'quitar de' : 'agregar a'} Mi lista. ${e.message}`)
+        setAviso(`No se pudo ${estaba ? 'quitar de' : 'agregar a'} Mi lista. ${e.message}`)
       }
     },
     [yo, favoritos, abrirModalAuth],
   )
-  const cerrarAvisoFavoritos = useCallback(() => setAvisoFavoritos(null), [])
+  const mostrarAviso = useCallback((texto) => setAviso(texto), [])
+  const cerrarAviso = useCallback(() => setAviso(null), [])
 
   // Lanza el error si el backend no pudo cerrar la sesión, para que la pantalla lo muestre.
   const cerrarSesion = useCallback(async () => {
@@ -104,12 +108,24 @@ export function SesionProvider({ children }) {
       setModoAuth,
       favoritos,
       alternarFavorito,
-      avisoFavoritos,
-      cerrarAvisoFavoritos,
+      mostrarAviso,
+      cerrarAviso,
     }),
-    [yo, cargandoSesion, recargarYo, abrirModalAuth, cerrarSesion, modoAuth, favoritos, alternarFavorito, avisoFavoritos, cerrarAvisoFavoritos],
+    [yo, cargandoSesion, recargarYo, abrirModalAuth, cerrarSesion, modoAuth, favoritos, alternarFavorito, mostrarAviso, cerrarAviso],
   )
-  return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>
+  return (
+    <ContextoSesion.Provider value={valor}>
+      {children}
+      {aviso && (
+        <div className="aviso aviso-error aviso-flotante" role="alert">
+          {aviso}
+          <button type="button" className="cerrar-aviso" onClick={cerrarAviso} aria-label="Cerrar aviso">
+            ×
+          </button>
+        </div>
+      )}
+    </ContextoSesion.Provider>
+  )
 }
 
 export function useAuth() {
