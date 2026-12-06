@@ -1285,6 +1285,62 @@ button {
   transition: width 1s linear;
 }
 
+/* Aviso flotante de Mi lista (F7) */
+.aviso-flotante {
+  position: fixed;
+  right: var(--margen-der);
+  bottom: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(460px, calc(100% - 32px));
+  background: #2a1d24;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+.cerrar-aviso {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Mis compras (F8): tabla en pantallas grandes, tarjetas en celular */
+.historial {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.historial th,
+.historial td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.historial th {
+  color: var(--texto-suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.historial .monto {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vigencia-destacada {
+  color: var(--acento);
+  font-weight: 600;
+}
+
 /* ── Pantallas chicas ── */
 @media (max-width: 700px) {
   .logo {
@@ -1294,6 +1350,35 @@ button {
   .cuenta-nombre,
   .cuenta-proximo {
     display: none;
+  }
+
+  .historial thead {
+    display: none;
+  }
+
+  .historial tr {
+    display: grid;
+    gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--borde);
+  }
+
+  .historial td {
+    display: flex;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+  }
+
+  .historial td::before {
+    content: attr(data-etiqueta);
+    flex: 0 0 76px;
+    color: var(--texto-suave);
+    font-size: 13px;
+  }
+
+  .historial .monto {
+    text-align: left;
   }
 
   /* Logo, buscador y cuenta caben en el primer renglón; los enlaces van debajo */
