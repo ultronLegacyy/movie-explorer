@@ -8,8 +8,10 @@ import SelectorPlan, { PLANES } from './components/SelectorPlan.jsx'
 import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
 import PaginaSesion from './components/PaginaSesion.jsx'
-import { getGeneros, getTitulos, getYo, logout } from './api.js'
+import ListaPlanes from './components/ListaPlanes.jsx'
+import { formatoFecha, getGeneros, getTitulos } from './api.js'
 import { useApi } from './useApi.js'
+import { useAuth } from './sesion.jsx'
 
 // Título fijo del banner en Series y Películas.
 const DESTACADO = { series: 'stranger-things', peliculas: 'dune' }
@@ -29,27 +31,15 @@ function leerFavoritos() {
 
 function App() {
   // Estado de la aplicación
-  const [vista, setVista] = useState('inicio') // inicio | series | peliculas | milista
+  const [vista, setVista] = useState('inicio') // inicio | series | peliculas | milista | planes | compras
   const [busqueda, setBusqueda] = useState('')
   const [genero, setGenero] = useState('todos')
   const [plan, setPlan] = useState('todos')
   const [favoritos, setFavoritos] = useState(leerFavoritos)
   const [abierto, setAbierto] = useState(null) // id del título en el detalle
 
-  // Sesión (F3): la cookie httpOnly la maneja el navegador; aquí solo se guarda lo que responde
-  // GET /api/auth/yo. undefined = todavía no se sabe, null = sin sesión.
-  const [yo, setYo] = useState(undefined)
-
-  // Al abrir la página se pregunta quién está: así recargar conserva la sesión.
-  useEffect(() => {
-    let vigente = true
-    getYo()
-      .then((datos) => vigente && setYo(datos))
-      .catch(() => vigente && setYo(null)) // sin backend se navega como visitante
-    return () => {
-      vigente = false
-    }
-  }, [])
+  // Sesión (F3): yo, cargandoSesion y cerrarSesion vienen del contexto global (src/sesion.jsx).
+  const { yo, cargandoSesion, cerrarSesion } = useAuth()
 
   // Catálogo completo y géneros: se piden una vez al abrir la página.
   const inicial = useApi((signal) => Promise.all([getTitulos({}, signal), getGeneros()]), 'catalogo')
@@ -94,35 +84,24 @@ function App() {
     window.scrollTo({ top: 0 })
   }
 
-  // Después de iniciar sesión o crear la cuenta se vuelve a pedir yo (plan, compras y rentas).
-  const entrar = async ({ usuario }) => {
-    let datos
-    try {
-      datos = await getYo()
-    } catch {
-      datos = null
-    }
-    setYo(datos ?? { usuario, membresia: null, programadas: [], comprados: [], rentas: [] })
-  }
-
   const salir = async () => {
     try {
-      await logout()
-      setYo(null)
+      await cerrarSesion()
+      cambiarVista('inicio')
     } catch (e) {
       window.alert(e.message)
     }
   }
 
   // Sin sesión no se entra al catálogo: primero iniciar sesión o crear cuenta
-  if (yo === undefined) {
+  if (cargandoSesion) {
     return (
       <div className="vacio" role="status">
         Cargando…
       </div>
     )
   }
-  if (yo === null) return <PaginaSesion onEntrar={entrar} />
+  if (!yo) return <PaginaSesion />
 
   // Props que comparten todas las tarjetas
   const tarjetas = { favoritos, onFavorito: alternarFavorito, onAbrir: setAbierto }
@@ -171,6 +150,36 @@ function App() {
             {texto
               ? 'Prueba con otro título, con un género como “comedia” o quita los filtros.'
               : 'No hay títulos con estos filtros. Prueba con otros.'}
+          </>
+        }
+        {...tarjetas}
+      />
+    )
+  } else if (vista === 'planes') {
+    // Planes: precios y plan en curso. Contratar o cambiar de plan llega en F4.
+    contenido = (
+      <section className="vista-cuadricula planes">
+        <div className="encabezado">
+          <h2>Planes</h2>
+        </div>
+        <p className="planes-nota">
+          {yo.membresia
+            ? `Tu plan en curso es ${yo.membresia.nombre}, vigente hasta el ${formatoFecha(yo.membresia.vigenteHasta)}.`
+            : 'Todavía no tienes un plan. Cada plan incluye todo lo del anterior.'}
+        </p>
+        <ListaPlanes enCurso={yo.membresia?.plan} />
+      </section>
+    )
+  } else if (vista === 'compras') {
+    // Mis compras: el historial llega en F8.
+    contenido = (
+      <Cuadricula
+        titulo="Mis compras"
+        items={[]}
+        vacio={
+          <>
+            <strong>Muy pronto</strong>
+            Aquí verás tus compras, rentas y planes con su fecha, monto y vigencia.
           </>
         }
         {...tarjetas}
@@ -257,6 +266,7 @@ function App() {
         busqueda={busqueda}
         onBusqueda={setBusqueda}
         usuario={yo.usuario}
+        plan={yo.membresia?.nombre}
         onSalir={salir}
       />
       <main>{contenido}</main>

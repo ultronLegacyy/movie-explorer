@@ -6,11 +6,14 @@ const ENLACES = [
   { vista: 'series', texto: 'Series' },
   { vista: 'peliculas', texto: 'Películas' },
   { vista: 'milista', texto: 'Mi lista' },
+  { vista: 'planes', texto: 'Planes' },
+  { vista: 'compras', texto: 'Mis compras' },
 ]
 
 // Barra superior: logo, enlaces (R4, R7), buscador (R3) y cuenta (F3).
 //   usuario: { nombre, email } de la sesión (sin sesión se muestra PaginaSesion, no esta barra).
-function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, onSalir }) {
+//   plan:    nombre del plan en curso (yo.membresia.nombre), si tiene.
+function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, onSalir }) {
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [solida, setSolida] = useState(false)
   const campo = useRef(null)
@@ -84,6 +87,11 @@ function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, onSalir }) {
         <span className="cuenta-nombre" title={usuario.email}>
           {usuario.nombre}
         </span>
+        {plan && (
+          <span className="cuenta-plan" title="Plan en curso">
+            {plan}
+          </span>
+        )}
         <button type="button" className="btn-cuenta" onClick={onSalir}>
           Cerrar sesión
         </button>

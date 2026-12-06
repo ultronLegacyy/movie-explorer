@@ -1,44 +1,92 @@
 import { useState } from 'react'
-import { formatoMoneda, getPlanes, login, registro } from '../api.js'
-import { useApi } from '../useApi.js'
+import { login, registro } from '../api.js'
+import { useAuth } from '../sesion.jsx'
+import ListaPlanes from './ListaPlanes.jsx'
 
-// Lo que ofrece cada plan, además del número de títulos que da el backend. Los planes son acumulativos.
-const BENEFICIOS = {
-  plata: ['Películas y series seleccionadas del catálogo'],
-  oro: ['Todo lo de Plata', 'Más títulos populares y mejor calificados'],
-  diamante: ['Todo el catálogo', 'Incluye los estrenos'],
+// Mismas reglas que el backend (server/validar.js). Se revisan antes de enviar para avisar
+// sin esperar al servidor; si el servidor rechaza algo, se muestra su mensaje tal cual.
+const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validar({ nombre, email, password }, esRegistro) {
+  const errores = {}
+  if (esRegistro) {
+    const limpio = (nombre ?? '').trim()
+    if (limpio.length < 1 || limpio.length > 80) errores.nombre = 'Escribe tu nombre (de 1 a 80 caracteres).'
+  }
+  const correo = (email ?? '').trim()
+  if (correo.length > 254 || !CORREO.test(correo)) errores.email = 'Escribe un correo válido.'
+  const clave = password ?? ''
+  if (clave.length < 8 || clave.length > 72) errores.password = 'La contraseña debe tener entre 8 y 72 caracteres.'
+  return errores
+}
+
+// Campo del formulario con su mensaje de error debajo.
+function Campo({ etiqueta, nombre, error, ayuda, ...props }) {
+  const idMensaje = `${nombre}-mensaje`
+  return (
+    <label>
+      {etiqueta}
+      <input name={nombre} aria-invalid={error ? true : undefined} aria-describedby={idMensaje} {...props} />
+      {error ? (
+        <small id={idMensaje} className="campo-error">
+          {error}
+        </small>
+      ) : (
+        ayuda && (
+          <small id={idMensaje} className="ayuda">
+            {ayuda}
+          </small>
+        )
+      )}
+    </label>
+  )
 }
 
 // Primera pantalla sin sesión (F3): iniciar sesión o crear cuenta y, abajo, los planes con su precio.
-// Las reglas son las del backend: nombre de 1 a 80 caracteres, correo de hasta 254
-// y contraseña de 8 a 72. Si el backend rechaza algo, se muestra su mensaje tal cual.
-//   onEntrar: se llama con { usuario } cuando la sesión quedó iniciada
-function PaginaSesion({ onEntrar }) {
-  const [modo, setModo] = useState('login') // 'login' | 'registro'
+function PaginaSesion() {
+  const { recargarYo, modoAuth: modo, setModoAuth } = useAuth()
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
-  const planes = useApi(() => getPlanes(), 'planes')
+  const [errores, setErrores] = useState({})
 
   const cambiarModo = (nuevo) => {
-    setModo(nuevo)
+    setModoAuth(nuevo)
     setError(null)
+    setErrores({})
   }
+
+  const esRegistro = modo === 'registro'
 
   const enviar = async (e) => {
     e.preventDefault()
-    const datos = Object.fromEntries(new FormData(e.currentTarget))
-    setEnviando(true)
+    const formulario = e.currentTarget
+    const datos = Object.fromEntries(new FormData(formulario))
     setError(null)
+
+    const encontrados = validar(datos, esRegistro)
+    setErrores(encontrados)
+    const primero = Object.keys(encontrados)[0]
+    if (primero) {
+      formulario.elements[primero].focus()
+      return
+    }
+
+    setEnviando(true)
     try {
-      const respuesta = modo === 'registro' ? await registro(datos) : await login(datos)
-      await onEntrar(respuesta)
+      const { email, password } = datos
+      if (esRegistro) await registro({ nombre: datos.nombre.trim(), email: email.trim(), password })
+      else await login({ email: email.trim(), password })
+      // Con la sesión iniciada, App deja de mostrar esta página y entra al catálogo.
+      const yo = await recargarYo()
+      if (!yo) {
+        setError('No se pudo iniciar la sesión. Intenta de nuevo.')
+        setEnviando(false)
+      }
     } catch (err) {
       setError(err.message)
       setEnviando(false)
     }
   }
-
-  const esRegistro = modo === 'registro'
 
   return (
     <main className="pagina-sesion">
@@ -58,35 +106,21 @@ function PaginaSesion({ onEntrar }) {
           </button>
         </div>
 
-        {/* key reinicia los campos al cambiar de formulario */}
-        <form key={modo} className="formulario" onSubmit={enviar}>
+        {/* key reinicia los campos al cambiar de formulario; noValidate: los mensajes son los nuestros, en español */}
+        <form key={modo} className="formulario" onSubmit={enviar} noValidate>
           {esRegistro && (
-            <label>
-              Nombre
-              <input name="nombre" type="text" autoComplete="name" required maxLength={80} />
-            </label>
+            <Campo etiqueta="Nombre" nombre="nombre" type="text" autoComplete="name" maxLength={80} error={errores.nombre} />
           )}
-          <label>
-            Correo
-            <input name="email" type="email" autoComplete="email" required maxLength={254} />
-          </label>
-          <label>
-            Contraseña
-            <input
-              name="password"
-              type="password"
-              autoComplete={esRegistro ? 'new-password' : 'current-password'}
-              required
-              minLength={esRegistro ? 8 : undefined}
-              maxLength={72}
-              aria-describedby={esRegistro ? 'ayuda-password' : undefined}
-            />
-            {esRegistro && (
-              <small id="ayuda-password" className="ayuda">
-                De 8 a 72 caracteres.
-              </small>
-            )}
-          </label>
+          <Campo etiqueta="Correo" nombre="email" type="email" autoComplete="email" maxLength={254} error={errores.email} />
+          <Campo
+            etiqueta="Contraseña"
+            nombre="password"
+            type="password"
+            autoComplete={esRegistro ? 'new-password' : 'current-password'}
+            maxLength={72}
+            error={errores.password}
+            ayuda={esRegistro ? 'De 8 a 72 caracteres.' : null}
+          />
 
           {error && (
             <p className="error" role="alert">
@@ -105,35 +139,7 @@ function PaginaSesion({ onEntrar }) {
         <p className="planes-nota">
           Cada plan incluye todo lo del anterior. Lo que tu plan no incluya lo puedes comprar o rentar por 48 horas.
         </p>
-
-        {planes.error && (
-          <p className="planes-nota" role="alert">
-            No se pudieron cargar los planes. {planes.error}
-          </p>
-        )}
-        {planes.cargando && (
-          <p className="planes-nota" role="status">
-            Cargando planes…
-          </p>
-        )}
-
-        <ul className="planes-lista">
-          {(planes.datos ?? []).map((plan) => (
-            <li key={plan.clave} className={`plan plan-${plan.clave}`}>
-              <h3>{plan.nombre}</h3>
-              <p className="plan-precio">
-                <strong>{formatoMoneda(plan.precioMensual)}</strong> al mes
-              </p>
-              <p className="plan-anual">o {formatoMoneda(plan.precioAnual)} al año</p>
-              <ul className="plan-beneficios">
-                {(BENEFICIOS[plan.clave] ?? []).map((texto) => (
-                  <li key={texto}>{texto}</li>
-                ))}
-                <li>{plan.titulosIncluidos} títulos incluidos</li>
-              </ul>
-            </li>
-          ))}
-        </ul>
+        <ListaPlanes />
       </section>
     </main>
   )
