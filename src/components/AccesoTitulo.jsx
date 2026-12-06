@@ -94,7 +94,9 @@ function AccesoTitulo({ titulo, onVistas }) {
           <p className="acceso-leyenda">
             {acceso.estado === 'sin-sesion'
               ? 'Inicia sesión para comprar o rentar.'
-              : `Tu plan no incluye este título (viene en ${titulo.plan.nombre}). Cómpralo para siempre o réntalo: tienes 48 horas desde que empiezas a verlo.`}
+              : yo.membresia
+                ? `Tu plan no incluye este título (viene en ${titulo.plan.nombre}). Cómpralo para siempre o réntalo: tienes 48 horas desde que empiezas a verlo.`
+                : `Aún no tienes un plan: este título viene desde ${titulo.plan.nombre}. Cómpralo para siempre o réntalo: tienes 48 horas desde que empiezas a verlo.`}
           </p>
         </>
       ) : (

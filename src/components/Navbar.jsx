@@ -18,19 +18,40 @@ const ENLACES = [
 function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, proximo, onSalir }) {
   const [buscadorAbierto, setBuscadorAbierto] = useState(false)
   const [solida, setSolida] = useState(false)
+  const [bordes, setBordes] = useState('') // en celular, de qué lado hay más enlaces fuera de la vista
   const campo = useRef(null)
   const barra = useRef(null)
+  const enlaces = useRef(null)
+
+  // En celular los enlaces se desplazan de lado: se difumina el borde donde hay más.
+  const revisarBordes = () => {
+    const el = enlaces.current
+    if (!el) return // la barra ya se quitó (por ejemplo, al cerrar sesión)
+    const resto = el.scrollWidth - el.clientWidth - el.scrollLeft
+    setBordes(`${el.scrollLeft > 4 ? ' mas-izq' : ''}${resto > 4 ? ' mas-der' : ''}`)
+  }
 
   // La barra puede ocupar uno, dos o tres renglones (celular, nombre largo, buscador abierto).
   // Su altura real se guarda en --alto-nav para que el contenido nunca quede debajo de ella.
   useEffect(() => {
     const el = barra.current
-    const medir = () => document.documentElement.style.setProperty('--alto-nav', `${el.offsetHeight}px`)
+    const medir = () => {
+      document.documentElement.style.setProperty('--alto-nav', `${el.offsetHeight}px`)
+      revisarBordes()
+    }
     medir()
     const observador = new ResizeObserver(medir)
     observador.observe(el)
     return () => observador.disconnect()
   }, [])
+
+  // Al cambiar de pantalla, el enlace activo se centra en la fila (solo se mueve si no cabían todos).
+  useEffect(() => {
+    const el = enlaces.current
+    const activo = el.querySelector('[aria-current="page"]')
+    if (!activo || el.scrollWidth <= el.clientWidth) return
+    el.scrollTo({ left: activo.offsetLeft - el.offsetLeft - (el.clientWidth - activo.offsetWidth) / 2, behavior: 'smooth' })
+  }, [vista])
 
   // La barra pasa de transparente a sólida al bajar en la página.
   useEffect(() => {
@@ -63,7 +84,7 @@ function Navbar({ vista, onVista, busqueda, onBusqueda, usuario, plan, proximo, 
         </button>
       </h1>
 
-      <div className="enlaces">
+      <div className={`enlaces${bordes}`} ref={enlaces} onScroll={revisarBordes}>
         {ENLACES.map((enlace) => (
           <button
             key={enlace.vista}

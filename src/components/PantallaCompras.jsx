@@ -37,7 +37,8 @@ function describir(compra, catalogo) {
 }
 
 // Pantalla «Mis compras» (F8): historial del usuario, del más reciente al más antiguo.
-function PantallaCompras({ catalogo }) {
+//   onVerPlanes: lleva a Planes desde el historial vacío
+function PantallaCompras({ catalogo, onVerPlanes }) {
   const { yo, abrirModalAuth } = useAuth()
   const compras = useApi(() => getCompras(), `compras:${yo?.usuario?.id}`, { activo: Boolean(yo) })
 
@@ -61,6 +62,11 @@ function PantallaCompras({ catalogo }) {
       <div className="vacio">
         <strong>Todavía no tienes compras</strong>
         Cuando contrates un plan, compres o rentes un título, aparecerá aquí.
+        <div className="vacio-acciones">
+          <button type="button" className="btn btn-claro" onClick={onVerPlanes}>
+            Ver planes
+          </button>
+        </div>
       </div>
     )
   } else {

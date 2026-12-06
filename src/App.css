@@ -1501,6 +1501,180 @@ button {
   font-weight: 600;
 }
 
+/* ── Detalles visuales ── */
+
+/* Barras de desplazamiento oscuras, a juego con el tema */
+:root {
+  scrollbar-color: #2e3850 var(--fondo);
+}
+
+.detalle {
+  scrollbar-color: #36405a transparent;
+  scrollbar-width: thin;
+}
+
+/* Texto solo para lectores de pantalla */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Mientras se comprueba la sesión: el logo late en el centro */
+.arranque {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.arranque .logo {
+  font-size: 44px;
+  animation: latir 1.4s ease-in-out infinite;
+}
+
+@keyframes latir {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Siluetas de carga (Esqueleto.jsx) */
+.fantasma {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--superficie) 30%, #222b3f 50%, var(--superficie) 70%) 0 0 / 300% 100%;
+  animation: brillo 1.4s linear infinite;
+}
+
+@keyframes brillo {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.cuadricula .fantasma,
+.esqueleto-pista .fantasma {
+  aspect-ratio: 16 / 9;
+}
+
+.esqueleto-hero {
+  display: grid;
+  align-content: end;
+  gap: 16px;
+  min-height: clamp(460px, 54vw, 660px);
+  padding: calc(var(--alto-nav, 84px) + 36px) var(--margen-der) 56px var(--margen-izq);
+}
+
+.fantasma-titulo {
+  width: min(520px, 80%);
+  height: clamp(56px, 9vw, 110px);
+}
+
+.fantasma-linea {
+  width: min(460px, 90%);
+  height: 14px;
+}
+
+.fantasma-linea.corta {
+  width: min(300px, 60%);
+}
+
+.esqueleto-fila {
+  display: grid;
+  gap: 14px;
+  padding: 0 0 32px var(--margen-izq);
+  overflow: hidden;
+}
+
+.fantasma-encabezado {
+  width: 140px;
+  height: 20px;
+}
+
+.esqueleto-pista {
+  display: flex;
+  gap: 8px;
+}
+
+.esqueleto-pista .fantasma {
+  flex: 0 0 clamp(200px, 19vw, 290px);
+}
+
+/* Aviso de Inicio cuando la cuenta no tiene plan */
+.sin-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 0 var(--margen-der) 0 var(--margen-izq);
+  padding: 14px 18px;
+  border: 1px solid rgb(240 177 60 / 0.3);
+  border-left: 3px solid var(--acento);
+  border-radius: 8px;
+  background: rgb(23 30 46 / 0.92);
+  backdrop-filter: blur(6px);
+}
+
+.sin-plan p {
+  margin: 0;
+}
+
+.sin-plan strong {
+  color: var(--acento);
+}
+
+.sin-plan .btn {
+  padding: 8px 18px;
+  font-size: 14px;
+}
+
+/* El aviso flotante entra desde abajo */
+.aviso-flotante {
+  animation: entrar 0.25s ease-out;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Enlaces de la barra: en celular se difumina el lado donde hay más */
+.enlaces.mas-der {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.enlaces.mas-izq {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+
+.enlaces.mas-izq.mas-der {
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+
+/* Un título muy largo en el banner, o una fila con muchas tarjetas, nunca ensancha la página:
+   la columna mide lo que la pantalla y lo demás se desplaza dentro de su fila */
+.hero,
+.filas {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hero h2 {
+  overflow-wrap: break-word;
+}
+
 /* ── Pantallas chicas ── */
 @media (max-width: 700px) {
   .logo {
@@ -1570,6 +1744,15 @@ button {
 
   .hero p {
     font-size: 15px;
+  }
+
+  .hero h2 {
+    font-size: clamp(44px, 13vw, 72px);
+  }
+
+  .sin-plan .btn {
+    width: 100%;
+    justify-content: center;
   }
 
   .detalle-columnas {
