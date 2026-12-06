@@ -27,7 +27,16 @@ function Hero({ items, pausado, favoritos, onFavorito, onAbrir }) {
       onBlur={() => setEnfocado(false)}
     >
       {/* key hace que la imagen y el texto se vuelvan a animar en cada cambio */}
-      <img key={`img-${item.id}`} src={item.imagen} alt="" width="1280" height="720" />
+      <img
+        key={`img-${item.id}`}
+        src={item.trailer ? `https://i.ytimg.com/vi/${item.trailer}/maxresdefault.jpg` : item.imagen}
+        alt=""
+        width="1280"
+        height="720"
+        // Si el video no tiene miniatura grande, YouTube manda una gris de 120 px: se usa la normal
+        onLoad={(e) => e.currentTarget.naturalWidth <= 120 && (e.currentTarget.src = item.imagen)}
+        onError={(e) => e.currentTarget.src !== item.imagen && (e.currentTarget.src = item.imagen)}
+      />
       <div className="hero-texto" key={item.id}>
         <h2>{item.title}</h2>
         <div className="meta">

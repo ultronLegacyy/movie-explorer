@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { crearCompra, formatoFecha, formatoMoneda } from '../api.js'
 import { useAuth } from '../sesion.jsx'
-import ListaPlanes from './ListaPlanes.jsx'
+import ListaPlanes, { PERIODOS, nombrePeriodo, precioDe } from './ListaPlanes.jsx'
 import { IconoCerrar } from './Iconos.jsx'
 
-const nombrePeriodo = (periodo) => (periodo === 'anual' ? 'anual' : 'mensual')
-
-// Pantalla Planes (F4): precios mensuales o anuales, plan en curso, próximo plan y
-// contratar o cambiar de plan. La compra es simulada: no se pide ningún dato de pago,
+// Pantalla Planes (F4), también en /planes: precio mensual, cada 6 meses o anual, plan en curso,
+// próximo plan y suscribirse o cambiar de plan. La compra es simulada: no se pide ningún dato de pago,
 // y el precio y las fechas los pone el backend (el frontend solo envía plan y periodo).
-function PantallaPlanes() {
+//   onSinSesion: qué hacer si alguien sin sesión elige un plan (ir a crear la cuenta)
+function PantallaPlanes({ onSinSesion }) {
   const { yo, recargarYo, abrirModalAuth } = useAuth()
   const [periodo, setPeriodo] = useState('mensual')
   const [eleccion, setEleccion] = useState(null) // plan que se está confirmando
@@ -21,13 +20,14 @@ function PantallaPlanes() {
   const ultimo = programadas.at(-1) ?? membresia
 
   const etiquetaBoton = (plan) => {
-    if (!membresia) return 'Contratar'
+    if (!membresia) return 'Suscribirme'
     return membresia.plan === plan.clave ? 'Extender plan' : 'Cambiar a este plan'
   }
 
   const elegir = (plan) => {
     if (!yo) {
-      abrirModalAuth('login')
+      if (onSinSesion) onSinSesion()
+      else abrirModalAuth('registro')
       return
     }
     setExito(null)
@@ -48,17 +48,16 @@ function PantallaPlanes() {
       <div className="encabezado">
         <h2>Planes</h2>
         <div className="pestanas periodo" role="group" aria-label="Periodo de pago">
-          <button type="button" aria-pressed={periodo === 'mensual'} onClick={() => setPeriodo('mensual')}>
-            Mensual
-          </button>
-          <button type="button" aria-pressed={periodo === 'anual'} onClick={() => setPeriodo('anual')}>
-            Anual
-          </button>
+          {PERIODOS.map((p) => (
+            <button key={p.clave} type="button" aria-pressed={periodo === p.clave} onClick={() => setPeriodo(p.clave)}>
+              {p.nombre}
+            </button>
+          ))}
         </div>
       </div>
 
       <p className="planes-nota">
-        Cada plan incluye todo lo del anterior. El anual cuesta lo mismo que 10 meses.
+        Cada plan incluye todo lo del anterior. Pagando 6 meses te regalamos uno, y el anual cuesta lo mismo que 10 meses.
         {membresia && ` Tu plan en curso es ${membresia.nombre}, vigente hasta el ${formatoFecha(membresia.vigenteHasta)}`}
       </p>
 
@@ -126,7 +125,7 @@ function ConfirmarPlan({ plan, periodo, ultimo, onCerrar, onContratado }) {
     }
   }
 
-  const precio = plan ? (periodo === 'anual' ? plan.precioAnual : plan.precioMensual) : 0
+  const precio = plan ? precioDe(plan, periodo) : 0
 
   return (
     <dialog
@@ -143,7 +142,7 @@ function ConfirmarPlan({ plan, periodo, ultimo, onCerrar, onContratado }) {
           <button type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar" disabled={enviando}>
             <IconoCerrar />
           </button>
-          <h2 id="confirmar-titulo">Contratar {plan.nombre}</h2>
+          <h2 id="confirmar-titulo">Suscribirme a {plan.nombre}</h2>
 
           <dl className="confirmar-datos">
             <div>

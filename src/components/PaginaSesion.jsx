@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { login, registro } from '../api.js'
 import { useAuth } from '../sesion.jsx'
-import ListaPlanes from './ListaPlanes.jsx'
 
 // Mismas reglas que el backend (server/validar.js). Se revisan antes de enviar para avisar
 // sin esperar al servidor; si el servidor rechaza algo, se muestra su mensaje tal cual.
@@ -42,8 +41,31 @@ function Campo({ etiqueta, nombre, error, ayuda, ...props }) {
   )
 }
 
-// Primera pantalla sin sesión (F3): iniciar sesión o crear cuenta y, abajo, los planes con su precio.
-function PaginaSesion() {
+// Fondo: las miniaturas de todo el catálogo en filas que se desplazan sin parar.
+// Cada fila va repetida dos veces para que la animación dé la vuelta sin saltos.
+const FILAS_MOSAICO = 4
+
+function Mosaico({ items }) {
+  if (items.length === 0) return null
+  const filas = Array.from({ length: FILAS_MOSAICO }, (_, f) => items.filter((_, i) => i % FILAS_MOSAICO === f))
+  return (
+    <div className="mosaico" aria-hidden="true">
+      {filas.map((fila, f) => (
+        <div key={f} className={`mosaico-fila${f % 2 ? ' inversa' : ''}`} style={{ '--duracion': `${90 + f * 15}s` }}>
+          {[...fila, ...fila].map((item, i) => (
+            <img key={`${item.id}-${i}`} src={item.imagen} alt="" width="480" height="360" />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Primera pantalla sin sesión (F3): iniciar sesión o crear cuenta y, abajo, la invitación a suscribirse
+// que lleva a /planes. De fondo, el mosaico del catálogo en movimiento.
+//   catalogo:    títulos para el mosaico (GET /api/titulos no pide sesión)
+//   onVerPlanes: ir a /planes
+function PaginaSesion({ catalogo = [], onVerPlanes }) {
   const { recargarYo, modoAuth: modo, setModoAuth } = useAuth()
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
@@ -90,6 +112,7 @@ function PaginaSesion() {
 
   return (
     <main className="pagina-sesion">
+      <Mosaico items={catalogo} />
       <h1 className="logo">
         Net<b>flis</b>
       </h1>
@@ -134,12 +157,15 @@ function PaginaSesion() {
         </form>
       </section>
 
-      <section className="planes" aria-labelledby="planes-titulo">
-        <h2 id="planes-titulo">Planes</h2>
+      <section className="sesion-cuerpo sesion-caja suscribete" aria-labelledby="suscribete-titulo">
+        <h2 id="suscribete-titulo">Suscríbete</h2>
         <p className="planes-nota">
-          Cada plan incluye todo lo del anterior. Lo que tu plan no incluya lo puedes comprar o rentar por 48 horas.
+          Elige Plata, Oro o Diamante y paga cada mes, cada 6 meses o cada año. Lo que tu plan no incluya lo puedes
+          comprar o rentar.
         </p>
-        <ListaPlanes />
+        <button type="button" className="btn btn-claro" onClick={onVerPlanes}>
+          Ver planes
+        </button>
       </section>
     </main>
   )
