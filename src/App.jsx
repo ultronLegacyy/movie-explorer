@@ -8,6 +8,7 @@ import SelectorPlan, { PLANES } from './components/SelectorPlan.jsx'
 import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
 import PaginaSesion from './components/PaginaSesion.jsx'
+import PaginaPlanes from './components/PaginaPlanes.jsx'
 import PantallaPlanes from './components/PantallaPlanes.jsx'
 import PantallaCompras from './components/PantallaCompras.jsx'
 import { getGeneros, getTitulos } from './api.js'
@@ -18,9 +19,13 @@ import { useAuth } from './sesion.jsx'
 const DESTACADO = { series: 'stranger-things', peliculas: 'dune' }
 const ESPERA_BUSQUEDA = 300 // ms sin escribir antes de consultar al backend
 
+// Planes tiene su propia dirección (/planes) para poder entrar directo, con o sin sesión.
+const vistaDeRuta = () => (window.location.pathname.replace(/\/+$/, '') === '/planes' ? 'planes' : 'inicio')
+
 function App() {
   // Estado de la aplicación
-  const [vista, setVista] = useState('inicio') // inicio | series | peliculas | milista | planes | compras
+  const [vista, setVista] = useState(vistaDeRuta) // inicio | series | peliculas | milista | planes | compras
+  const [volverAPlanes, setVolverAPlanes] = useState(false) // eligió un plan sin sesión: regresar después de entrar
   const [busqueda, setBusqueda] = useState('')
   const [genero, setGenero] = useState('todos')
   const [plan, setPlan] = useState('todos')
@@ -28,7 +33,7 @@ function App() {
 
   // Sesión (F3): yo, cargandoSesion y cerrarSesion vienen del contexto global (src/sesion.jsx).
   // Mi lista (F7) también vive ahí: viene de /api/favoritos, ya no de localStorage.
-  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, mostrarAviso } = useAuth()
+  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, mostrarAviso, setModoAuth } = useAuth()
 
   // Catálogo completo y géneros: se piden una vez al abrir la página.
   const inicial = useApi((signal) => Promise.all([getTitulos({}, signal), getGeneros()]), 'catalogo')
@@ -54,14 +59,38 @@ function App() {
   })
 
 
+  // Los botones Atrás y Adelante del navegador cambian entre /planes y el inicio
+  useEffect(() => {
+    const alNavegar = () => setVista(vistaDeRuta())
+    window.addEventListener('popstate', alNavegar)
+    return () => window.removeEventListener('popstate', alNavegar)
+  }, [])
+
   // Eventos
   const cambiarVista = (nueva) => {
+    const ruta = nueva === 'planes' ? '/planes' : '/'
+    if (window.location.pathname !== ruta) window.history.pushState(null, '', ruta)
     setVista(nueva)
     setGenero('todos')
     setPlan('todos')
     setBusqueda('')
     window.scrollTo({ top: 0 })
   }
+
+  // Sin sesión: ir al formulario de cuenta; con volver, al entrar se regresa a /planes
+  const irACuenta = (modo, volver = false) => {
+    setModoAuth(modo)
+    setVolverAPlanes(volver)
+    cambiarVista('inicio')
+  }
+
+  useEffect(() => {
+    if (yo && volverAPlanes) {
+      setVolverAPlanes(false)
+      cambiarVista('planes')
+    }
+    // cambiarVista es estable en lo que importa aquí: solo depende de yo y de volverAPlanes
+  }, [yo, volverAPlanes])
 
   const salir = async () => {
     try {
@@ -80,7 +109,13 @@ function App() {
       </div>
     )
   }
-  if (!yo) return <PaginaSesion />
+  if (!yo) {
+    return vista === 'planes' ? (
+      <PaginaPlanes onIniciarSesion={() => irACuenta('login')} onSinSesion={() => irACuenta('registro', true)} />
+    ) : (
+      <PaginaSesion catalogo={catalogo} onVerPlanes={() => cambiarVista('planes')} />
+    )
+  }
 
   // Props que comparten todas las tarjetas
   const tarjetas = { favoritos, onFavorito: alternarFavorito, onAbrir: setAbierto }

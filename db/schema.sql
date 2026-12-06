@@ -48,8 +48,9 @@ CREATE TABLE planes (
     clave          varchar(20)  NOT NULL UNIQUE,                  -- 'plata', 'oro', 'diamante'
     nombre         varchar(40)  NOT NULL,
     nivel          smallint     NOT NULL UNIQUE CHECK (nivel > 0), -- 1 Plata, 2 Oro, 3 Diamante
-    precio_mensual numeric(8,2) NOT NULL CHECK (precio_mensual > 0),
-    precio_anual   numeric(8,2) NOT NULL CHECK (precio_anual > 0)
+    precio_mensual   numeric(8,2) NOT NULL CHECK (precio_mensual > 0),
+    precio_semestral numeric(8,2) NOT NULL CHECK (precio_semestral > 0),   -- 6 meses
+    precio_anual     numeric(8,2) NOT NULL CHECK (precio_anual > 0)
 );
 
 -- ── Catálogo ─────────────────────────────────────────────────────────────
@@ -60,14 +61,15 @@ CREATE TABLE generos (
 );
 
 CREATE TABLE titulos (
-    id             varchar(60)  PRIMARY KEY CHECK (id ~ '^[a-z0-9-]+$'),   -- también nombra la foto: /imagenes/<id>.jpg
+    id             varchar(60)  PRIMARY KEY CHECK (id ~ '^[a-z0-9-]+$'),
     tipo           varchar(6)   NOT NULL CHECK (tipo IN ('movie', 'series')),
     titulo         varchar(120) NOT NULL,
     anio           smallint     NOT NULL CHECK (anio BETWEEN 1888 AND 2100),
     duracion_min   smallint     CHECK (duracion_min > 0),
     temporadas     smallint     CHECK (temporadas > 0),
     sinopsis       text         NOT NULL,
-    imagen         varchar(200) NOT NULL,
+    imagen         varchar(200) NOT NULL,                                -- miniatura del tráiler en YouTube
+    trailer        varchar(11)  CHECK (trailer ~ '^[A-Za-z0-9_-]{11}$'),  -- id del video de YouTube
     calificacion   numeric(3,1) NOT NULL CHECK (calificacion BETWEEN 0 AND 10),
     vistas         integer      NOT NULL DEFAULT 0 CHECK (vistas >= 0),   -- suma 1 cada vez que alguien le da «Ver ahora»
     estreno        boolean      NOT NULL DEFAULT false,                  -- los estrenos solo vienen en Diamante
@@ -109,7 +111,7 @@ CREATE TABLE compras (
     tipo          varchar(10)  NOT NULL CHECK (tipo IN ('compra', 'renta', 'membresia')),
     titulo_id     varchar(60)  REFERENCES titulos (id) ON DELETE RESTRICT,
     plan_id       smallint     REFERENCES planes (id) ON DELETE RESTRICT,
-    periodo       varchar(7)   CHECK (periodo IN ('mensual', 'anual')),
+    periodo       varchar(9)   CHECK (periodo IN ('mensual', 'semestral', 'anual')),
     monto         numeric(8,2) NOT NULL CHECK (monto >= 0),   -- el precio de ese momento, aunque después cambie
     comprada_en   timestamptz  NOT NULL DEFAULT now(),
     vigente_desde timestamptz,

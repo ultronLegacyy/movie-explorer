@@ -101,10 +101,14 @@ button {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.22s ease;
 }
 
-.enlaces button:hover {
-  color: var(--texto);
+.enlaces button:is(:hover, :focus-visible) {
+  color: var(--acento);
+  transform: scale(1.14);
 }
 
 .enlaces button[aria-current='page'] {
@@ -628,6 +632,84 @@ button {
   }
 }
 
+/* Tráiler al pasar el mouse: ocupa el lugar de la miniatura y no recibe clics */
+.trailer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+  pointer-events: none;
+}
+
+.tarjeta-poster .trailer {
+  aspect-ratio: 2 / 3;
+}
+
+/* El video siempre llena la tarjeta (en póster se recortan los lados) */
+.trailer iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100%;
+  min-width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.02);
+  transition: opacity 0.4s ease;
+}
+
+.trailer iframe.listo {
+  opacity: 1;
+}
+
+.tarjeta.reproduciendo .portada-texto {
+  opacity: 0;
+}
+
+.sonido {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid rgb(255 255 255 / 0.7);
+  border-radius: 50%;
+  background: rgb(14 19 32 / 0.65);
+  color: #fff;
+  cursor: pointer;
+}
+
+.sonido svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sonido:hover,
+.sonido[aria-pressed='true'] {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.info .sinopsis {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* ── Vista en cuadrícula (búsqueda, Mi lista, género) ── */
 .vista-cuadricula {
   display: grid;
@@ -946,12 +1028,89 @@ button {
 
 /* Página de inicio sin sesión: formulario y, abajo, los planes */
 .pagina-sesion {
+  position: relative;
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 32px;
+  gap: 24px;
   min-height: 100vh;
   padding-block: 40px 64px;
   padding-inline: var(--margen-izq) var(--margen-der);
+  overflow: hidden;
+}
+
+/* El contenido va encima del mosaico */
+.pagina-sesion > :not(.mosaico) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mosaico del catálogo: filas inclinadas que se desplazan, oscurecidas para que el formulario se lea */
+.mosaico {
+  position: absolute;
+  inset: -10%;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.mosaico::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgb(14 19 32 / 0.72) 0%, rgb(14 19 32 / 0.9) 60%, var(--fondo) 100%);
+}
+
+.mosaico-fila {
+  display: flex;
+  width: max-content;
+  animation: desplazar var(--duracion, 100s) linear infinite;
+}
+
+.mosaico-fila.inversa {
+  animation-direction: reverse;
+}
+
+/* margin en lugar de gap: así la mitad exacta de la fila coincide con su copia y no hay salto */
+.mosaico-fila img {
+  width: clamp(180px, 22vw, 300px);
+  aspect-ratio: 16 / 9;
+  margin-right: 12px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+@keyframes desplazar {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.suscribete {
+  text-align: center;
+}
+
+.suscribete h2 {
+  padding-right: 0;
+}
+
+.suscribete .btn {
+  justify-content: center;
+}
+
+/* /planes sin sesión: barra sencilla con el logo y el botón para entrar */
+.pagina-planes-barra {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px var(--margen-der) 0 var(--margen-izq);
 }
 
 .sesion-caja {
@@ -1079,7 +1238,8 @@ button {
 
 .pestanas.periodo {
   display: inline-grid;
-  min-width: 220px;
+  grid-template-columns: repeat(3, 1fr);
+  min-width: 330px;
 }
 
 .plan {

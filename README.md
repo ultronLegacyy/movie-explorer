@@ -1,71 +1,75 @@
 # Netflis
-Explorador de películas y series hecho con **React** (JavaScript, HTML y CSS) y **Vite**.
+Plataforma de streaming simulada: **React + Vite** en el frontend, **Node.js + Express** en el backend y
+**PostgreSQL** como base de datos.
 
-No usa backend ni API: el catálogo es un arreglo de objetos en `src/data/catalogo.js` y las fotos
-están dentro del proyecto, en `public/imagenes/`. Son fotografías de dominio público o CC0, no pósters
-oficiales (ver [`public/imagenes/CREDITOS.md`](public/imagenes/CREDITOS.md)). Cada tarjeta muestra la
-foto con el título encima.
-
-La interfaz sigue el estilo de una plataforma de streaming: banner con un título destacado, filas
-horizontales por categoría y el detalle en una ventana.
-
-## Qué hace
-
-| Requisito | Dónde |
-| --- | --- |
-| R1. Catálogo de 20 títulos en un arreglo de objetos | `src/data/catalogo.js` |
-| R2. Tarjeta con imagen, título y género | `Tarjeta` |
-| R3. Buscar por título (también por género) | Lupa de la barra superior (`Navbar`) |
-| R4. Filtrar por tipo y género | Enlaces Series / Películas y lista de géneros (`SelectorGenero`) |
-| R5. Detalle: sinopsis, año, duración o temporadas | Clic en una tarjeta (`ModalDetalle`) |
-| R6. Marcar y desmarcar favoritos | Botón + de cada tarjeta, del banner y del detalle (`BotonFavorito`) |
-| R7. Sección de favoritos | Enlace Mi lista y fila Mi lista en Inicio |
-
-Mi lista se guarda en `localStorage`, así que no se pierde al recargar la página.
+- Para entrar hay que **iniciar sesión o crear una cuenta**. De fondo, un mosaico del catálogo en movimiento.
+- En **/planes** se elige Plata, Oro o Diamante y se paga **cada mes, cada 6 meses o cada año** (compra simulada).
+- Catálogo de **100 títulos** (50 películas y 50 series) con búsqueda, filtros, detalle y Mi lista.
+- Al pasar el mouse por una tarjeta se reproduce el **tráiler de YouTube sin sonido**, con un botón para activarlo.
+- Compra, renta (48 horas desde que se empieza a ver) e historial de compras.
 
 ## Instalación y ejecución
 
-Requisito: Node.js 20.19 o superior.
+Requisitos: Node.js 22.9 o superior y PostgreSQL 16 o superior.
 
 ```bash
 git clone https://github.com/ultronLegacyy/movie-explorer.git
 cd movie-explorer
 npm install
-npm run dev
+cp .env.example .env          # y escribe tu DATABASE_URL
 ```
 
-Abre http://localhost:5173. Para generar la versión final: `npm run build`.
+**Base de datos nueva:**
 
-## Estructura y componentes
+```bash
+psql "$DATABASE_URL" -f db/schema.sql     # borra y crea las tablas
+psql "$DATABASE_URL" -f db/datos.sql      # planes, géneros y 100 títulos
+```
+
+**Base que ya tenías** (no borra usuarios ni compras): aplica las migraciones de `db/migraciones/` en orden.
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/001-semestral-y-trailers.sql
+```
+
+**Ejecutar** (dos terminales):
+
+```bash
+npm run api     # API en http://localhost:3000
+npm run dev     # página en http://localhost:5173 (abre esta)
+```
+
+Versión final: `npm run build` y luego `NODE_ENV=production npm start` (abre http://localhost:3000).
+Pruebas: `npm test` (las de la API usan la base del `.env`; sin `DATABASE_URL` se saltan).
+
+## Estructura
 
 ```
-public/imagenes/          Foto de cada título y sus créditos
+db/
+├── schema.sql            Tablas
+├── datos.sql             Planes, géneros y 100 títulos
+└── migraciones/          Cambios para bases que ya existen
+server/
+├── index.js / app.js     Express: rutas /api, archivos de dist/ y /planes en producción
+├── db.js                 Conexión a PostgreSQL
+├── auth.js, validar.js   Contraseñas, sesión y validaciones
+└── rutas/                auth, titulos, compras (planes, compras, rentas, «Ver ahora»), favoritos
 src/
-├── data/catalogo.js      Catálogo: 20 películas y series
-├── App.jsx               Estado (vista, búsqueda, género, favoritos, título abierto) y qué se muestra
-├── components/
-│   ├── Navbar.jsx        Logo, enlaces y buscador
-│   ├── Hero.jsx          Banner; en Inicio rota cada 5 s por el catálogo
-│   ├── Fila.jsx          Carril horizontal de tarjetas con flechas
-│   ├── Tarjeta.jsx       Imagen, título, año, género y botón de Mi lista
-│   ├── BotonFavorito.jsx Agrega o quita de Mi lista
-│   ├── Cuadricula.jsx    Resultados de búsqueda, un género o Mi lista
-│   ├── SelectorGenero.jsx Lista de géneros
-│   ├── ModalDetalle.jsx  Ventana con el detalle y títulos parecidos
-│   └── Iconos.jsx        Íconos SVG
-├── utils.js              Funciones de apoyo (normalizar texto, duración, géneros)
-├── App.css               Estilos
-└── main.jsx              Punto de entrada
+├── App.jsx               Vistas, búsqueda, filtros y la ruta /planes
+├── sesion.jsx            Sesión y Mi lista (contexto)
+├── api.js                Llamadas al backend
+└── components/           PaginaSesion (login y mosaico), PaginaPlanes, PantallaPlanes, Tarjeta (tráiler), …
+pruebas/                  node:test (lógica y API)
 ```
 
-El estado vive en `App.jsx` con `useState` y baja a los componentes como props; los componentes avisan
-de los eventos (abrir un título, marcar favorito, cambiar de vista) con funciones que reciben por props.
+## Tráileres e imágenes
 
-## Documentación
-
-- [`docs/boceto-streaming.html`](docs/boceto-streaming.html) y [`docs/boceto-streaming-v2.html`](docs/boceto-streaming-v2.html): bocetos del diseño (se abren en el navegador).
+Cada título guarda el id de su tráiler de YouTube. La miniatura de la tarjeta es la de ese video
+(`i.ytimg.com`) y el tráiler se muestra con el reproductor incrustado de YouTube
+(`youtube-nocookie.com`). Los videos son de sus canales en YouTube; no se guardan en el proyecto.
+Las sinopsis son textos propios.
 
 ## Cómo trabajamos
 
-- `main` está protegida: los cambios entran por Pull Request con la aprobación del otro integrante.
+- `main` está protegida: los cambios entran por Pull Request y deben pasar el build, las pruebas y el escaneo de secretos.
 - Cada quien trabaja en su propia rama (`feat/...`, `fix/...`) creada desde `main`.

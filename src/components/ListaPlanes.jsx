@@ -8,9 +8,19 @@ const BENEFICIOS = {
   diamante: ['Todo el catálogo, incluidos los estrenos'],
 }
 
+// Periodos de pago: el precio de cada uno viene del backend (semestral = 5 meses, anual = 10 meses).
+export const PERIODOS = [
+  { clave: 'mensual', nombre: 'Mensual', campo: 'precioMensual', sufijo: 'al mes' },
+  { clave: 'semestral', nombre: '6 meses', campo: 'precioSemestral', sufijo: 'cada 6 meses' },
+  { clave: 'anual', nombre: 'Anual', campo: 'precioAnual', sufijo: 'al año' },
+]
+const periodoDe = (clave) => PERIODOS.find((p) => p.clave === clave) ?? PERIODOS[0]
+export const precioDe = (plan, periodo) => plan[periodoDe(periodo).campo]
+export const nombrePeriodo = (periodo) => periodoDe(periodo).nombre.toLowerCase()
+
 // Tarjetas de los planes (GET /api/planes). Los precios vienen del backend; aquí solo se muestran.
 // La usan la página de inicio de sesión y la pantalla Planes (F4).
-//   periodo:      'mensual' | 'anual' para mostrar solo ese precio; sin él se muestran los dos
+//   periodo:      'mensual' | 'semestral' | 'anual' para mostrar solo ese precio; sin él, el mensual y los otros dos abajo
 //   membresia:    plan en curso del usuario (yo.membresia), para marcar su tarjeta
 //   renderAccion: (plan) => botón de la tarjeta (opcional)
 function ListaPlanes({ periodo, membresia, renderAccion }) {
@@ -42,26 +52,16 @@ function ListaPlanes({ periodo, membresia, renderAccion }) {
                 {enCurso && <span className="plan-actual">Plan en curso</span>}
               </h3>
 
-              {periodo ? (
-                <>
-                  <p className="plan-precio">
-                    <strong>{formatoMoneda(periodo === 'anual' ? plan.precioAnual : plan.precioMensual)}</strong>{' '}
-                    {periodo === 'anual' ? 'al año' : 'al mes'}
-                  </p>
-                  <p className="plan-anual">
-                    {periodo === 'anual'
-                      ? `Lo mismo que 10 meses de ${formatoMoneda(plan.precioMensual)}`
-                      : `o ${formatoMoneda(plan.precioAnual)} al año`}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="plan-precio">
-                    <strong>{formatoMoneda(plan.precioMensual)}</strong> al mes
-                  </p>
-                  <p className="plan-anual">o {formatoMoneda(plan.precioAnual)} al año</p>
-                </>
-              )}
+              <p className="plan-precio">
+                <strong>{formatoMoneda(precioDe(plan, periodo))}</strong> {periodoDe(periodo).sufijo}
+              </p>
+              <p className="plan-anual">
+                {periodo === 'semestral'
+                  ? `Pagas 5 meses de ${formatoMoneda(plan.precioMensual)}: uno gratis`
+                  : periodo === 'anual'
+                    ? `Pagas 10 meses de ${formatoMoneda(plan.precioMensual)}: dos gratis`
+                    : `o ${formatoMoneda(plan.precioSemestral)} cada 6 meses · ${formatoMoneda(plan.precioAnual)} al año`}
+              </p>
 
               <ul className="plan-beneficios">
                 {(BENEFICIOS[plan.clave] ?? []).map((texto) => (

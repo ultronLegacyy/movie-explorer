@@ -10,7 +10,7 @@ const SELECT_TITULO = `
                      FROM titulo_generos tg JOIN generos g ON g.id = tg.genero_id
                     WHERE tg.titulo_id = t.id), '{}') AS "genres",
          t.anio AS "year", t.duracion_min AS "durationMin", t.temporadas AS "seasons",
-         t.sinopsis AS "synopsis", t.imagen,
+         t.sinopsis AS "synopsis", t.imagen, t.trailer,
          t.calificacion::float8 AS "calificacion", t.vistas, t.estreno,
          json_build_object('clave', p.clave, 'nombre', p.nombre, 'nivel', p.nivel) AS "plan",
          t.precio_compra::float8 AS "precioCompra", t.precio_renta::float8 AS "precioRenta"
