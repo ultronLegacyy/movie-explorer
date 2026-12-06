@@ -7,7 +7,7 @@ import SelectorGenero from './components/SelectorGenero.jsx'
 import SelectorPlan, { PLANES } from './components/SelectorPlan.jsx'
 import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
-import ModalSesion from './components/ModalSesion.jsx'
+import PaginaSesion from './components/PaginaSesion.jsx'
 import { getGeneros, getTitulos, getYo, logout } from './api.js'
 import { useApi } from './useApi.js'
 
@@ -39,7 +39,6 @@ function App() {
   // Sesión (F3): la cookie httpOnly la maneja el navegador; aquí solo se guarda lo que responde
   // GET /api/auth/yo. undefined = todavía no se sabe, null = sin sesión.
   const [yo, setYo] = useState(undefined)
-  const [modoSesion, setModoSesion] = useState(null) // 'login' | 'registro' | null
 
   // Al abrir la página se pregunta quién está: así recargar conserva la sesión.
   useEffect(() => {
@@ -104,7 +103,6 @@ function App() {
       datos = null
     }
     setYo(datos ?? { usuario, membresia: null, programadas: [], comprados: [], rentas: [] })
-    setModoSesion(null)
   }
 
   const salir = async () => {
@@ -115,6 +113,16 @@ function App() {
       window.alert(e.message)
     }
   }
+
+  // Sin sesión no se entra al catálogo: primero iniciar sesión o crear cuenta
+  if (yo === undefined) {
+    return (
+      <div className="vacio" role="status">
+        Cargando…
+      </div>
+    )
+  }
+  if (yo === null) return <PaginaSesion onEntrar={entrar} />
 
   // Props que comparten todas las tarjetas
   const tarjetas = { favoritos, onFavorito: alternarFavorito, onAbrir: setAbierto }
@@ -248,8 +256,7 @@ function App() {
         onVista={cambiarVista}
         busqueda={busqueda}
         onBusqueda={setBusqueda}
-        usuario={yo === undefined ? undefined : (yo?.usuario ?? null)}
-        onEntrar={() => setModoSesion('login')}
+        usuario={yo.usuario}
         onSalir={salir}
       />
       <main>{contenido}</main>
@@ -261,7 +268,6 @@ function App() {
         onAbrir={setAbierto}
         onCerrar={() => setAbierto(null)}
       />
-      <ModalSesion modo={modoSesion} onModo={setModoSesion} onCerrar={() => setModoSesion(null)} onEntrar={entrar} />
     </>
   )
 }

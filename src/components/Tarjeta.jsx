@@ -1,19 +1,16 @@
 import BotonFavorito from './BotonFavorito.jsx'
 import { tipoTexto } from '../utils.js'
 
-// Tarjeta de un título (R2): imagen, título, género y etiquetas de plan y estreno (F2).
+// Tarjeta de un título (R2): imagen, título, género y la etiqueta «Estreno» cuando aplica.
 // formato "horizontal" (16:9) para las filas y la cuadrícula, "poster" (2:3) para la fila de películas.
 function Tarjeta({ item, formato = 'horizontal', esFavorito, onFavorito, onAbrir }) {
-  // Plan que incluye el título («Plata», «Oro» o «Diamante») y «Estreno» cuando aplica.
-  const insignias = (
+  // Sin la etiqueta del plan: dentro de la app el título se muestra normal, tenga el plan que tenga
+  const insignias = item.estreno && (
     <span className="insignias">
-      {item.plan && <span className={`insignia insignia-${item.plan.clave}`}>{item.plan.nombre}</span>}
-      {item.estreno && <span className="insignia insignia-estreno">Estreno</span>}
+      <span className="insignia insignia-estreno">Estreno</span>
     </span>
   )
-  const descripcion = [item.title, item.plan && `plan ${item.plan.nombre}`, item.estreno && 'estreno']
-    .filter(Boolean)
-    .join(', ')
+  const descripcion = [item.title, item.estreno && 'estreno'].filter(Boolean).join(', ')
 
   return (
     <article className={`tarjeta tarjeta-${formato}${esFavorito ? ' guardado' : ''}`}>

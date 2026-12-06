@@ -486,7 +486,7 @@ button {
   font-size: min(10cqi, 30px);
 }
 
-/* Etiquetas de plan y estreno sobre la imagen (F2). */
+/* Etiqueta «Estreno» sobre la imagen (F2). */
 .insignias {
   display: flex;
   flex-wrap: wrap;
@@ -511,18 +511,6 @@ button {
   background: rgb(14 19 32 / 0.78);
   font: 700 10.5px/1.2 var(--cuerpo);
   letter-spacing: 0.08em;
-}
-
-.insignia-plata {
-  color: #d3d8e0;
-}
-
-.insignia-oro {
-  color: var(--acento);
-}
-
-.insignia-diamante {
-  color: #9ad8ff;
 }
 
 .insignia-estreno {
@@ -869,17 +857,14 @@ button {
   border-color: var(--texto);
 }
 
-.sesion {
-  width: min(420px, calc(100% - 24px));
-}
-
 .sesion-cuerpo {
   display: grid;
   gap: 18px;
   padding: 28px clamp(18px, 5vw, 32px) 32px;
 }
 
-.sesion h2 {
+.sesion-caja h2,
+.planes h2 {
   margin: 0;
   padding-right: 40px;
   font: 900 40px/1 var(--titulos);
@@ -957,6 +942,97 @@ button {
 .formulario .btn:disabled {
   opacity: 0.7;
   cursor: progress;
+}
+
+/* Página de inicio sin sesión: formulario y, abajo, los planes */
+.pagina-sesion {
+  display: grid;
+  justify-items: center;
+  gap: 32px;
+  min-height: 100vh;
+  padding-block: 40px 64px;
+  padding-inline: var(--margen-izq) var(--margen-der);
+}
+
+.sesion-caja {
+  width: min(420px, 100%);
+  border-radius: 10px;
+  background: var(--superficie);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+}
+
+.planes {
+  display: grid;
+  gap: 12px;
+  width: min(960px, 100%);
+}
+
+.planes-nota {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.planes-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan {
+  --color-plan: var(--texto);
+  padding: 22px;
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--color-plan);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.plan-plata {
+  --color-plan: #d3d8e0;
+}
+
+.plan-oro {
+  --color-plan: var(--acento);
+}
+
+.plan-diamante {
+  --color-plan: #9ad8ff;
+}
+
+.plan h3 {
+  margin: 0 0 10px;
+  color: var(--color-plan);
+  font: 900 30px/1 var(--titulos);
+  text-transform: uppercase;
+}
+
+.plan-precio {
+  margin: 0;
+}
+
+.plan-precio strong {
+  font: 900 36px/1 var(--titulos);
+}
+
+.plan-anual {
+  margin: 4px 0 14px;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.plan-beneficios {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 15px;
+}
+
+.plan-beneficios li::marker {
+  color: var(--color-plan);
 }
 
 /* ── Pantallas chicas ── */
