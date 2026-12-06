@@ -1,12 +1,25 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import BotonFavorito from './BotonFavorito.jsx'
+import AccesoTitulo from './AccesoTitulo.jsx'
 import { IconoCerrar } from './Iconos.jsx'
 import { duracion, tipoTexto } from '../utils.js'
+import { getTitulo } from '../api.js'
+import { useApi } from '../useApi.js'
 
-// Ventana con el detalle de un título (R5): sinopsis, año, duración o temporadas y géneros.
+// Ventana con el detalle de un título (R5, F5): sinopsis, año, duración o temporadas, géneros,
+// calificación, vistas, plan que lo incluye y los botones de acceso (comprar, rentar o ver).
 // Usa el elemento <dialog> del navegador, que ya maneja el foco y la tecla Escape.
-function ModalDetalle({ item, parecidos, esFavorito, onFavorito, onAbrir, onCerrar }) {
+function ModalDetalle({ item: delCatalogo, parecidos, esFavorito, onFavorito, onAbrir, onCerrar }) {
   const dialogo = useRef(null)
+  const id = delCatalogo?.id
+
+  // Al abrir se pide el título al backend para tener las vistas y los precios al día;
+  // mientras llega (o si falla) se usa el del catálogo.
+  const fresco = useApi((signal) => getTitulo(id, signal), `titulo:${id}`, { activo: Boolean(id) })
+  const item = fresco.datos?.id === id ? fresco.datos : delCatalogo
+  // Vistas después de «Ver ahora» (POST /api/titulos/:id/ver devuelve el nuevo número)
+  const [vistas, setVistas] = useState({ id: null, valor: null })
+  const vistasActuales = vistas.id === id ? vistas.valor : item?.vistas
 
   useEffect(() => {
     const el = dialogo.current
@@ -20,7 +33,8 @@ function ModalDetalle({ item, parecidos, esFavorito, onFavorito, onAbrir, onCerr
       ref={dialogo}
       className="detalle"
       aria-labelledby="detalle-titulo"
-      onClose={onCerrar}
+      // Las ventanas de dentro (aviso de renta, reproductor) también emiten "close": solo cuenta el de esta.
+      onClose={(e) => e.target === e.currentTarget && onCerrar()}
       onClick={(e) => {
         // Un clic en el fondo oscuro (fuera del contenido) cierra la ventana.
         if (e.target === e.currentTarget) onCerrar()
@@ -36,8 +50,9 @@ function ModalDetalle({ item, parecidos, esFavorito, onFavorito, onAbrir, onCerr
             <img src={item.imagen} alt="" width="1280" height="720" />
             <div className="detalle-encabezado">
               <h2 id="detalle-titulo">{item.title}</h2>
-              <div className="acciones">
-                <BotonFavorito item={item} esFavorito={esFavorito} onFavorito={onFavorito} conTexto />
+              <div className="insignias detalle-insignias">
+                {item.plan && <span className={`insignia insignia-${item.plan.clave}`}>{item.plan.nombre}</span>}
+                {item.estreno && <span className="insignia insignia-estreno">Estreno</span>}
               </div>
             </div>
           </div>
@@ -46,11 +61,21 @@ function ModalDetalle({ item, parecidos, esFavorito, onFavorito, onAbrir, onCerr
             <div className="detalle-columnas">
               <div className="detalle-principal">
                 <div className="meta">
+                  {item.calificacion != null && (
+                    <span className="calificacion" aria-label={`Calificación ${item.calificacion} de 10`}>
+                      ★ {item.calificacion}
+                    </span>
+                  )}
+                  {vistasActuales != null && <span>{vistasActuales.toLocaleString('es-MX')} vistas</span>}
                   <span>{tipoTexto(item)}</span>
                   <span>{item.year}</span>
                   <span>{duracion(item)}</span>
                 </div>
                 <p>{item.synopsis}</p>
+                <AccesoTitulo titulo={item} onVistas={(valor) => setVistas({ id: item.id, valor })} />
+                <div className="acciones">
+                  <BotonFavorito item={item} esFavorito={esFavorito} onFavorito={onFavorito} conTexto />
+                </div>
               </div>
               <dl className="detalle-datos">
                 <div>
@@ -62,9 +87,15 @@ function ModalDetalle({ item, parecidos, esFavorito, onFavorito, onAbrir, onCerr
                   <dd>{duracion(item)}</dd>
                 </div>
                 <div>
-                  <dt>Estreno</dt>
+                  <dt>Año</dt>
                   <dd>{item.year}</dd>
                 </div>
+                {item.plan && (
+                  <div>
+                    <dt>Incluido en</dt>
+                    <dd>Plan {item.plan.nombre}{item.plan.clave !== 'diamante' && ' y superiores'}</dd>
+                  </div>
+                )}
               </dl>
             </div>
 
