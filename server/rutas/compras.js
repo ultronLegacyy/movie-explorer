@@ -8,7 +8,8 @@ compras.get('/planes', async (req, res) => {
   // titulosIncluidos: los planes son acumulativos, así que cuenta los de su nivel y los de abajo
   const { rows } = await pool.query(`
     SELECT p.clave, p.nombre, p.nivel,
-           p.precio_mensual::float8 AS "precioMensual", p.precio_anual::float8 AS "precioAnual",
+           p.precio_mensual::float8 AS "precioMensual", p.precio_semestral::float8 AS "precioSemestral",
+           p.precio_anual::float8 AS "precioAnual",
            (SELECT count(*)::int FROM titulos t JOIN planes pt ON pt.id = t.plan_minimo_id
              WHERE pt.nivel <= p.nivel) AS "titulosIncluidos"
       FROM planes p ORDER BY p.nivel`)
@@ -17,7 +18,7 @@ compras.get('/planes', async (req, res) => {
 
 const DIAS_PARA_EMPEZAR_RENTA = 30
 const HORAS_DE_RENTA = 48
-const DIAS_POR_PERIODO = { mensual: 30, anual: 365 }
+const DIAS_POR_PERIODO = { mensual: 30, semestral: 180, anual: 365 }
 const PLANES = ['plata', 'oro', 'diamante']
 
 // Una compra con el formato del historial
@@ -72,7 +73,7 @@ function validarCompra(cuerpo) {
   }
   if (tipo === 'membresia') {
     if (!PLANES.includes(plan)) return 'El plan debe ser plata, oro o diamante.'
-    if (!['mensual', 'anual'].includes(periodo)) return 'El periodo debe ser mensual o anual.'
+    if (!['mensual', 'semestral', 'anual'].includes(periodo)) return 'El periodo debe ser mensual, semestral o anual.'
     return null
   }
   return 'El tipo debe ser compra, renta o membresia.'
@@ -104,7 +105,7 @@ compras.post('/compras', async (req, res) => {
              FROM compras WHERE usuario_id = $1 AND tipo = 'membresia')
          INSERT INTO compras (usuario_id, tipo, plan_id, periodo, monto, vigente_desde, vigente_hasta)
          SELECT $1, 'membresia', p.id, $3::varchar,
-                CASE $3::varchar WHEN 'anual' THEN p.precio_anual ELSE p.precio_mensual END,
+                CASE $3::varchar WHEN 'anual' THEN p.precio_anual WHEN 'semestral' THEN p.precio_semestral ELSE p.precio_mensual END,
                 i.desde, i.desde + make_interval(days => $4)
            FROM planes p, inicio i WHERE p.clave = $2
          RETURNING id`,

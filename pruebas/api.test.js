@@ -82,11 +82,23 @@ test('B2: datos inválidos responden 400 y un título inexistente 404', { skip: 
 test('B2: géneros y planes', { skip: sinBase }, async () => {
   assert.equal((await get('/generos')).datos.length, 14)
   const planes = (await get('/planes')).datos
-  assert.deepEqual(planes.map((p) => [p.clave, p.precioMensual, p.precioAnual, p.titulosIncluidos]), [
-    ['plata', 99, 990, 43],
-    ['oro', 299, 2990, 71],
-    ['diamante', 499, 4990, 100],
+  assert.deepEqual(planes.map((p) => [p.clave, p.precioMensual, p.precioSemestral, p.precioAnual, p.titulosIncluidos]), [
+    ['plata', 99, 495, 990, 43],
+    ['oro', 299, 1495, 2990, 71],
+    ['diamante', 499, 2495, 4990, 100],
   ])
+})
+
+test('B2: cada título tiene tráiler de YouTube, miniatura y una sinopsis de verdad', { skip: sinBase }, async () => {
+  const { datos } = await get('/titulos')
+  for (const t of datos) {
+    assert.match(t.trailer ?? '', /^[A-Za-z0-9_-]{11}$/, `${t.id}: sin tráiler`)
+    assert.equal(t.imagen, `https://i.ytimg.com/vi/${t.trailer}/hqdefault.jpg`, `${t.id}: miniatura`)
+    assert.ok(t.synopsis.length >= 60, `${t.id}: sinopsis demasiado corta`)
+    assert.ok(t.title && t.year && t.genres.length > 0, t.id)
+    assert.ok(t.type === 'movie' ? t.durationMin > 0 : t.seasons > 0, `${t.id}: duración o temporadas`)
+  }
+  assert.equal(new Set(datos.map((t) => t.trailer)).size, datos.length, 'dos títulos con el mismo tráiler')
 })
 
 test('B3: registro, yo, logout y login', { skip: sinBase }, async () => {
@@ -236,9 +248,17 @@ test('B5: planes que se programan al terminar el anterior', { skip: sinBase }, a
   assert.equal(oro.datos.vigenteDesde, plata.vigenteHasta)
   assert.ok(cercaDe(oro.datos.vigenteHasta, 395 * DIA))
 
+  // 6 meses: precio de 5 meses y 180 días, encadenado después del anual
+  const semestral = await pedir('POST', '/compras', { cuerpo: { tipo: 'membresia', plan: 'diamante', periodo: 'semestral' }, cookie })
+  assert.equal(semestral.status, 201)
+  assert.equal(semestral.datos.monto, 2495)
+  assert.equal(semestral.datos.periodo, 'semestral')
+  assert.equal(semestral.datos.vigenteDesde, oro.datos.vigenteHasta)
+  assert.ok(cercaDe(semestral.datos.vigenteHasta, 575 * DIA))
+
   const yo = (await pedir('GET', '/auth/yo', { cookie })).datos
   assert.equal(yo.membresia.plan, 'plata')
-  assert.deepEqual(yo.programadas.map((p) => p.plan), ['oro'])
+  assert.deepEqual(yo.programadas.map((p) => p.plan), ['oro', 'diamante'])
 })
 
 test('B5: comprar, rentar y «Ver ahora» siguen las reglas de acceso', { skip: sinBase }, async () => {

@@ -26,7 +26,10 @@ app.use('/api', (req, res) => {
 
 // Publicada, la misma app sirve el frontend compilado (dist/): un solo dominio, sin CORS
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(fileURLToPath(new URL('../dist', import.meta.url))))
+  const dist = fileURLToPath(new URL('../dist', import.meta.url))
+  app.use(express.static(dist))
+  // Rutas del frontend como /planes: entrar directo o recargar devuelve la misma página de React
+  app.get('/{*ruta}', (req, res) => res.sendFile('index.html', { root: dist }))
 }
 
 // Errores: mensaje en español para el cliente; el detalle solo en la terminal del servidor
