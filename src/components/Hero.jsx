@@ -8,12 +8,18 @@ const INTERVALO = 5000
 
 // Banner grande. Con varios títulos funciona como carrusel: cambia cada 5 s
 // y se detiene mientras el teclado está sobre el banner o hay un detalle abierto.
-function Hero({ items, pausado, favoritos, onFavorito, onAbrir }) {
+//   onCambio(item): avisa qué título se muestra, para teñir la página con su luz
+function Hero({ items, pausado, favoritos, onFavorito, onAbrir, onCambio }) {
   const [indice, setIndice] = useState(0)
   const [enfocado, setEnfocado] = useState(false)
   const [trailer, setTrailer] = useState(null) // título cuyo tráiler está abierto
   const actual = indice % items.length
   const item = items[actual]
+
+  useEffect(() => {
+    onCambio?.(item)
+    // Solo cuando cambia el título; onCambio es un setState estable
+  }, [item.id])
 
   useEffect(() => {
     if (items.length < 2 || pausado || enfocado || trailer) return
