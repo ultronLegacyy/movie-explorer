@@ -116,12 +116,14 @@ CREATE TABLE compras (
     comprada_en   timestamptz  NOT NULL DEFAULT now(),
     vigente_desde timestamptz,
     vigente_hasta timestamptz,
+    cancelada_en  timestamptz,                -- plan cancelado: desde ese momento deja de contar
     CHECK (
         (tipo = 'compra'    AND titulo_id IS NOT NULL AND plan_id IS NULL AND periodo IS NULL AND vigente_desde IS NULL AND vigente_hasta IS NULL) OR
         (tipo = 'renta'     AND titulo_id IS NOT NULL AND plan_id IS NULL AND periodo IS NULL AND vigente_hasta IS NOT NULL) OR
         (tipo = 'membresia' AND titulo_id IS NULL AND plan_id IS NOT NULL AND periodo IS NOT NULL AND vigente_desde IS NOT NULL AND vigente_hasta IS NOT NULL)
     ),
-    CHECK (vigente_desde IS NULL OR vigente_hasta > vigente_desde)
+    CHECK (vigente_desde IS NULL OR vigente_hasta > vigente_desde),
+    CONSTRAINT compras_cancelada_check CHECK (cancelada_en IS NULL OR tipo = 'membresia')
 );
 
 CREATE INDEX compras_usuario ON compras (usuario_id, comprada_en DESC);
