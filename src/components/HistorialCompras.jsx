@@ -25,6 +25,10 @@ function describir(compra, catalogo) {
     }
   }
 
+  if (compra.canceladaEn) {
+    return { concepto: `Plan ${compra.plan} (${compra.periodo})`, vigencia: `Cancelado el ${formatoFecha(compra.canceladaEn)}` }
+  }
+
   // Membresía: si todavía no empieza, se destaca la fecha de inicio.
   const programada = new Date(compra.vigenteDesde) > ahora
   return {
@@ -36,26 +40,15 @@ function describir(compra, catalogo) {
   }
 }
 
-// Pantalla «Mis compras» (F8): historial del usuario, del más reciente al más antiguo.
+// Historial del usuario (F8), del más reciente al más antiguo. Se muestra dentro de Perfil.
 //   onVerPlanes: lleva a Planes desde el historial vacío
-function PantallaCompras({ catalogo, onVerPlanes }) {
-  const { yo, abrirModalAuth } = useAuth()
-  const compras = useApi(() => getCompras(), `compras:${yo?.usuario?.id}`, { activo: Boolean(yo) })
+//   version:     cambia después de cancelar el plan, para volver a pedir el historial
+function HistorialCompras({ catalogo, onVerPlanes, version = 0 }) {
+  const { yo } = useAuth()
+  const compras = useApi(() => getCompras(), `compras:${yo?.usuario?.id}:${version}`, { activo: Boolean(yo) })
 
   let cuerpo
-  if (!yo) {
-    cuerpo = (
-      <div className="vacio">
-        <strong>Inicia sesión</strong>
-        Para ver tus compras, rentas y planes necesitas iniciar sesión.
-        <div className="vacio-acciones">
-          <button type="button" className="btn btn-claro" onClick={() => abrirModalAuth('login')}>
-            Iniciar sesión
-          </button>
-        </div>
-      </div>
-    )
-  } else if (compras.cargando || compras.error) {
+  if (compras.cargando || compras.error) {
     cuerpo = <EstadoCarga error={compras.error} onReintentar={compras.reintentar} mensaje="Cargando tus compras…" />
   } else if (compras.datos.length === 0) {
     cuerpo = (
@@ -103,14 +96,7 @@ function PantallaCompras({ catalogo, onVerPlanes }) {
     )
   }
 
-  return (
-    <section className="vista-cuadricula">
-      <div className="encabezado">
-        <h2>Mis compras</h2>
-      </div>
-      {cuerpo}
-    </section>
-  )
+  return cuerpo
 }
 
-export default PantallaCompras
+export default HistorialCompras

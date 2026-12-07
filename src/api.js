@@ -116,6 +116,9 @@ export const getPlanes = () => apiFetch('/api/planes')
 
 export const getCompras = () => apiFetch('/api/compras')
 
+// Termina el plan en curso ahora y cancela los programados (POST /api/compras/cancelar-plan).
+export const cancelarPlan = () => apiFetch('/api/compras/cancelar-plan', { method: 'POST' })
+
 // payload: { tipo: 'compra' | 'renta', tituloId } o { tipo: 'membresia', plan, periodo }.
 // Solo se envían esos campos: si llegara un precio, no sale del navegador.
 export function crearCompra(payload) {

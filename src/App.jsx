@@ -11,7 +11,7 @@ import Esqueleto from './components/Esqueleto.jsx'
 import PaginaSesion from './components/PaginaSesion.jsx'
 import PaginaPlanes from './components/PaginaPlanes.jsx'
 import PantallaPlanes from './components/PantallaPlanes.jsx'
-import PantallaCompras from './components/PantallaCompras.jsx'
+import PantallaPerfil from './components/PantallaPerfil.jsx'
 import { getGeneros, getTitulos } from './api.js'
 import { useApi } from './useApi.js'
 import { useAuth } from './sesion.jsx'
@@ -20,12 +20,16 @@ import { useAuth } from './sesion.jsx'
 const DESTACADO = { series: 'stranger-things', peliculas: 'dune' }
 const ESPERA_BUSQUEDA = 300 // ms sin escribir antes de consultar al backend
 
-// Planes tiene su propia dirección (/planes) para poder entrar directo, con o sin sesión.
-const vistaDeRuta = () => (window.location.pathname.replace(/\/+$/, '') === '/planes' ? 'planes' : 'inicio')
+// Planes y Perfil tienen su propia dirección para poder entrar directo o recargar.
+const RUTAS = { planes: '/planes', perfil: '/perfil' }
+const vistaDeRuta = () => {
+  const ruta = window.location.pathname.replace(/\/+$/, '')
+  return Object.keys(RUTAS).find((vista) => RUTAS[vista] === ruta) ?? 'inicio'
+}
 
 function App() {
   // Estado de la aplicación
-  const [vista, setVista] = useState(vistaDeRuta) // inicio | series | peliculas | milista | planes | compras
+  const [vista, setVista] = useState(vistaDeRuta) // inicio | series | peliculas | milista | planes | perfil
   const [volverAPlanes, setVolverAPlanes] = useState(false) // eligió un plan sin sesión: regresar después de entrar
   const [busqueda, setBusqueda] = useState('')
   const [genero, setGenero] = useState('todos')
@@ -34,7 +38,7 @@ function App() {
 
   // Sesión (F3): yo, cargandoSesion y cerrarSesion vienen del contexto global (src/sesion.jsx).
   // Mi lista (F7) también vive ahí: viene de /api/favoritos, ya no de localStorage.
-  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, mostrarAviso, setModoAuth } = useAuth()
+  const { yo, cargandoSesion, cerrarSesion, favoritos, alternarFavorito, mostrarAviso, abrirModalAuth } = useAuth()
 
   // Catálogo completo y géneros: se piden una vez al abrir la página.
   const inicial = useApi((signal) => Promise.all([getTitulos({}, signal), getGeneros()]), 'catalogo')
@@ -69,7 +73,7 @@ function App() {
 
   // Eventos
   const cambiarVista = (nueva) => {
-    const ruta = nueva === 'planes' ? '/planes' : '/'
+    const ruta = RUTAS[nueva] ?? '/'
     if (window.location.pathname !== ruta) window.history.pushState(null, '', ruta)
     setVista(nueva)
     setGenero('todos')
@@ -80,7 +84,7 @@ function App() {
 
   // Sin sesión: ir al formulario de cuenta; con volver, al entrar se regresa a /planes
   const irACuenta = (modo, volver = false) => {
-    setModoAuth(modo)
+    abrirModalAuth(modo)
     setVolverAPlanes(volver)
     cambiarVista('inicio')
   }
@@ -196,9 +200,9 @@ function App() {
   } else if (vista === 'planes') {
     // Planes (F4): precios, plan en curso, próximo plan y contratar o cambiar de plan
     contenido = <PantallaPlanes />
-  } else if (vista === 'compras') {
-    // Mis compras (F8): historial de compras, rentas y planes
-    contenido = <PantallaCompras catalogo={catalogo} onVerPlanes={() => cambiarVista('planes')} />
+  } else if (vista === 'perfil') {
+    // Perfil: datos de la cuenta, plan (cambiar o cancelar), títulos e historial de compras
+    contenido = <PantallaPerfil catalogo={catalogo} onVerPlanes={() => cambiarVista('planes')} />
   } else if (vista === 'milista') {
     // Mi lista (R7)
     contenido = (

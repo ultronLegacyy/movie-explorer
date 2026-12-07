@@ -2,11 +2,12 @@
 Plataforma de streaming simulada: **React + Vite** en el frontend, **Node.js + Express** en el backend y
 **PostgreSQL** como base de datos.
 
-- Para entrar hay que **iniciar sesión o crear una cuenta**. De fondo, un mosaico del catálogo en movimiento.
+- Para entrar hay que **iniciar sesión o crear una cuenta** (botones arriba a la derecha). De fondo, un mosaico del catálogo en movimiento.
 - En **/planes** se elige Plata, Oro o Diamante y se paga **cada mes, cada 6 meses o cada año** (compra simulada).
 - Catálogo de **100 títulos** (50 películas y 50 series) con búsqueda, filtros, detalle y Mi lista.
 - Al pasar el mouse por una tarjeta se reproduce el **tráiler de YouTube sin sonido**, con un botón para activarlo.
 - Compra, renta (48 horas desde que se empieza a ver) e historial de compras.
+- **Perfil**: datos de la cuenta, plan en curso y programados (cambiar o **cancelar**), títulos comprados y rentados, e historial.
 
 ## Instalación y ejecución
 
@@ -30,6 +31,7 @@ psql "$DATABASE_URL" -f db/datos.sql      # planes, géneros y 100 títulos
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/001-semestral-y-trailers.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migraciones/002-cancelar-plan.sql
 ```
 
 **Ejecutar** (dos terminales):
@@ -58,7 +60,7 @@ src/
 ├── App.jsx               Vistas, búsqueda, filtros y la ruta /planes
 ├── sesion.jsx            Sesión y Mi lista (contexto)
 ├── api.js                Llamadas al backend
-└── components/           PaginaSesion (login y mosaico), PaginaPlanes, PantallaPlanes, Tarjeta (tráiler), …
+└── components/           PaginaSesion (login y mosaico), PaginaPlanes, PantallaPlanes, PantallaPerfil, Tarjeta (tráiler), …
 pruebas/                  node:test (lógica y API)
 ```
 

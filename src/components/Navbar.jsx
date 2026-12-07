@@ -7,8 +7,7 @@ const ENLACES = [
   { vista: 'series', texto: 'Series' },
   { vista: 'peliculas', texto: 'Películas' },
   { vista: 'milista', texto: 'Mi lista' },
-  { vista: 'planes', texto: 'Planes' },
-  { vista: 'compras', texto: 'Mis compras' },
+  { vista: 'perfil', texto: 'Perfil' },
 ]
 
 // Barra superior: logo, enlaces (R4, R7), buscador (R3) y cuenta (F3).
