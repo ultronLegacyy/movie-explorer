@@ -7,6 +7,7 @@ import SelectorGenero from './components/SelectorGenero.jsx'
 import SelectorPlan, { PLANES } from './components/SelectorPlan.jsx'
 import ModalDetalle from './components/ModalDetalle.jsx'
 import EstadoCarga from './components/EstadoCarga.jsx'
+import Esqueleto from './components/Esqueleto.jsx'
 import PaginaSesion from './components/PaginaSesion.jsx'
 import PaginaPlanes from './components/PaginaPlanes.jsx'
 import PantallaPlanes from './components/PantallaPlanes.jsx'
@@ -101,11 +102,20 @@ function App() {
     }
   }
 
+  const limpiarBusqueda = () => {
+    setBusqueda('')
+    setGenero('todos')
+    setPlan('todos')
+  }
+
   // Sin sesión no se entra al catálogo: primero iniciar sesión o crear cuenta
   if (cargandoSesion) {
     return (
-      <div className="vacio" role="status">
-        Cargando…
+      <div className="arranque" role="status">
+        <p className="logo" aria-hidden="true">
+          Net<b>flis</b>
+        </p>
+        <span className="solo-lector">Cargando…</span>
       </div>
     )
   }
@@ -136,11 +146,20 @@ function App() {
 
   let contenido
 
-  if (inicial.cargando || inicial.error) {
-    // Mientras llega el catálogo (o si falló), en lugar de la página
+  if (inicial.error) {
+    // Si no llegó el catálogo: el mensaje y «Reintentar», en lugar de la página
     contenido = (
       <section className="vista-cuadricula">
         <EstadoCarga error={inicial.error} onReintentar={inicial.reintentar} />
+      </section>
+    )
+  } else if (inicial.cargando) {
+    // Mientras llega: la silueta de la página (banner y filas, o una cuadrícula)
+    contenido = ['inicio', 'series', 'peliculas'].includes(vista) ? (
+      <Esqueleto forma="inicio" />
+    ) : (
+      <section className="vista-cuadricula">
+        <Esqueleto />
       </section>
     )
   } else if (consultando) {
@@ -164,6 +183,11 @@ function App() {
             {texto
               ? 'Prueba con otro título, con un género como “comedia” o quita los filtros.'
               : 'No hay títulos con estos filtros. Prueba con otros.'}
+            <span className="vacio-acciones">
+              <button type="button" className="btn btn-claro" onClick={limpiarBusqueda}>
+                {texto ? 'Borrar búsqueda' : 'Quitar filtros'}
+              </button>
+            </span>
           </>
         }
         {...tarjetas}
@@ -174,7 +198,7 @@ function App() {
     contenido = <PantallaPlanes />
   } else if (vista === 'compras') {
     // Mis compras (F8): historial de compras, rentas y planes
-    contenido = <PantallaCompras catalogo={catalogo} />
+    contenido = <PantallaCompras catalogo={catalogo} onVerPlanes={() => cambiarVista('planes')} />
   } else if (vista === 'milista') {
     // Mi lista (R7)
     contenido = (
@@ -185,6 +209,11 @@ function App() {
           <>
             <strong>Tu lista está vacía</strong>
             Usa el botón + de cualquier título para guardarlo aquí.
+            <span className="vacio-acciones">
+              <button type="button" className="btn btn-claro" onClick={() => cambiarVista('inicio')}>
+                Explorar el catálogo
+              </button>
+            </span>
           </>
         }
         {...tarjetas}
@@ -212,6 +241,17 @@ function App() {
           />
         )}
         <div className="filas">
+          {!yo.membresia && (
+            // Sin plan todo se compra o se renta: se invita a ver los planes
+            <div className="sin-plan">
+              <p>
+                <strong>Aún no tienes un plan.</strong> Contrata uno y ve sin pagar por cada título todo lo que incluye.
+              </p>
+              <button type="button" className="btn btn-claro" onClick={() => cambiarVista('planes')}>
+                Ver planes
+              </button>
+            </div>
+          )}
           {tipo && (
             <div className="barra-genero">
               <h2>{nombreTipo}</h2>

@@ -2,16 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import BotonFavorito from './BotonFavorito.jsx'
 import { IconoSilencio, IconoSonido } from './Iconos.jsx'
 import { tipoTexto } from '../utils.js'
+import { mandarComando, urlTrailer, useEmpezo } from '../youtube.js'
 
 // Espera antes de empezar el tráiler, para que pasar el mouse de largo no cargue videos.
 const ESPERA_TRAILER = 600
-const ORIGEN_YOUTUBE = 'https://www.youtube-nocookie.com'
-
-// Tráiler de YouTube sin sonido, en bucle y sin controles. enablejsapi permite activar el sonido
-// desde nuestro botón mandándole un mensaje al reproductor.
-const urlTrailer = (id) =>
-  `${ORIGEN_YOUTUBE}/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}` +
-  `&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`
 
 // Tarjeta de un título (R2): miniatura del tráiler, título, género, sinopsis y «Estreno» cuando aplica.
 // Con mouse, al quedarse encima se reproduce el tráiler sin sonido y aparece el botón para activarlo.
@@ -21,6 +15,8 @@ function Tarjeta({ item, formato = 'horizontal', esFavorito, onFavorito, onAbrir
   const [conSonido, setConSonido] = useState(false)
   const espera = useRef(null)
   const video = useRef(null)
+  // El video se muestra hasta que de verdad se reproduce (sin pantalla negra ni el título de YouTube)
+  const empezo = useEmpezo(video, reproduciendo ? item.trailer : null)
 
   useEffect(() => () => clearTimeout(espera.current), [])
 
@@ -38,8 +34,7 @@ function Tarjeta({ item, formato = 'horizontal', esFavorito, onFavorito, onAbrir
   }
 
   const alternarSonido = () => {
-    const comando = conSonido ? 'mute' : 'unMute'
-    video.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: comando, args: [] }), ORIGEN_YOUTUBE)
+    mandarComando(video.current, conSonido ? 'mute' : 'unMute')
     setConSonido(!conSonido)
   }
 
@@ -83,7 +78,7 @@ function Tarjeta({ item, formato = 'horizontal', esFavorito, onFavorito, onAbrir
               title={`Tráiler de ${item.title}`}
               allow="autoplay; encrypted-media; picture-in-picture"
               tabIndex={-1}
-              onLoad={(e) => e.currentTarget.classList.add('listo')}
+              className={empezo ? 'listo' : undefined}
             />
           </div>
           <button

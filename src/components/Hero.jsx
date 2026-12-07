@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import BotonFavorito from './BotonFavorito.jsx'
-import { IconoInfo } from './Iconos.jsx'
+import VerTrailer from './VerTrailer.jsx'
+import { IconoInfo, IconoPlay } from './Iconos.jsx'
 import { duracion, tipoTexto } from '../utils.js'
 
 const INTERVALO = 5000
@@ -10,14 +11,15 @@ const INTERVALO = 5000
 function Hero({ items, pausado, favoritos, onFavorito, onAbrir }) {
   const [indice, setIndice] = useState(0)
   const [enfocado, setEnfocado] = useState(false)
+  const [trailer, setTrailer] = useState(null) // título cuyo tráiler está abierto
   const actual = indice % items.length
   const item = items[actual]
 
   useEffect(() => {
-    if (items.length < 2 || pausado || enfocado) return
+    if (items.length < 2 || pausado || enfocado || trailer) return
     const id = setInterval(() => setIndice((i) => (i + 1) % items.length), INTERVALO)
     return () => clearInterval(id)
-  }, [items.length, pausado, enfocado, indice])
+  }, [items.length, pausado, enfocado, trailer, indice])
 
   return (
     <header
@@ -50,9 +52,16 @@ function Hero({ items, pausado, favoritos, onFavorito, onAbrir }) {
           <button type="button" className="btn btn-claro" onClick={() => onAbrir(item.id)}>
             <IconoInfo /> Más información
           </button>
+          {item.trailer && (
+            <button type="button" className="btn btn-velo" onClick={() => setTrailer(item)}>
+              <IconoPlay /> Tráiler
+            </button>
+          )}
           <BotonFavorito item={item} esFavorito={favoritos.includes(item.id)} onFavorito={onFavorito} conTexto />
         </div>
       </div>
+
+      <VerTrailer item={trailer} onCerrar={() => setTrailer(null)} />
 
       {items.length > 1 && (
         <div className="puntos">

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import BotonFavorito from './BotonFavorito.jsx'
 import AccesoTitulo from './AccesoTitulo.jsx'
-import { IconoCerrar } from './Iconos.jsx'
+import PreviaTrailer from './PreviaTrailer.jsx'
+import VerTrailer from './VerTrailer.jsx'
+import { IconoCerrar, IconoPlay } from './Iconos.jsx'
 import { duracion, tipoTexto } from '../utils.js'
 import { getTitulo } from '../api.js'
 import { useApi } from '../useApi.js'
@@ -20,6 +22,8 @@ function ModalDetalle({ item: delCatalogo, parecidos, esFavorito, onFavorito, on
   // Vistas después de «Ver ahora» (POST /api/titulos/:id/ver devuelve el nuevo número)
   const [vistas, setVistas] = useState({ id: null, valor: null })
   const vistasActuales = vistas.id === id ? vistas.valor : item?.vistas
+  // Tráiler en pantalla completa (botón «Tráiler»); mientras está abierto, la previa se quita
+  const [trailer, setTrailer] = useState(null)
 
   useEffect(() => {
     const el = dialogo.current
@@ -48,6 +52,7 @@ function ModalDetalle({ item: delCatalogo, parecidos, esFavorito, onFavorito, on
 
           <div className="detalle-portada">
             <img src={item.imagen} alt="" width="1280" height="720" />
+            {item.trailer && !trailer && <PreviaTrailer key={item.id} trailer={item.trailer} titulo={item.title} />}
             <div className="detalle-encabezado">
               <h2 id="detalle-titulo">{item.title}</h2>
               <div className="insignias detalle-insignias">
@@ -79,6 +84,11 @@ function ModalDetalle({ item: delCatalogo, parecidos, esFavorito, onFavorito, on
                 )}
                 <AccesoTitulo titulo={item} onVistas={(valor) => setVistas({ id: item.id, valor })} />
                 <div className="acciones">
+                  {item.trailer && (
+                    <button type="button" className="btn btn-velo" onClick={() => setTrailer(item)}>
+                      <IconoPlay /> Tráiler
+                    </button>
+                  )}
                   <BotonFavorito item={item} esFavorito={esFavorito} onFavorito={onFavorito} conTexto />
                 </div>
               </div>
@@ -126,6 +136,7 @@ function ModalDetalle({ item: delCatalogo, parecidos, esFavorito, onFavorito, on
               </div>
             )}
           </div>
+          <VerTrailer item={trailer} onCerrar={() => setTrailer(null)} />
         </>
       )}
     </dialog>
