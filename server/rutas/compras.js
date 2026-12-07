@@ -24,7 +24,8 @@ const PLANES = ['plata', 'oro', 'diamante']
 // Una compra con el formato del historial
 const SELECT_COMPRA = `
   SELECT c.id, c.tipo, t.titulo, p.nombre AS plan, c.periodo, c.monto::float8 AS monto,
-         c.comprada_en AS "compradaEn", c.vigente_desde AS "vigenteDesde", c.vigente_hasta AS "vigenteHasta"
+         c.comprada_en AS "compradaEn", c.vigente_desde AS "vigenteDesde", c.vigente_hasta AS "vigenteHasta",
+         c.cancelada_en AS "canceladaEn"
     FROM compras c
     LEFT JOIN titulos t ON t.id = c.titulo_id
     LEFT JOIN planes p ON p.id = c.plan_id`
@@ -53,7 +54,7 @@ async function buscarAcceso(cliente, usuarioId, tituloId) {
             EXISTS (SELECT 1 FROM compras c
                      WHERE c.usuario_id = $1 AND c.tipo = 'compra' AND c.titulo_id = t.id) AS comprado,
             EXISTS (SELECT 1 FROM compras c JOIN planes pc ON pc.id = c.plan_id
-                     WHERE c.usuario_id = $1 AND c.tipo = 'membresia'
+                     WHERE c.usuario_id = $1 AND c.tipo = 'membresia' AND c.cancelada_en IS NULL
                        AND c.vigente_desde <= now() AND c.vigente_hasta > now() AND pc.nivel >= p.nivel) AS incluido,
             (SELECT c.id FROM compras c
               WHERE c.usuario_id = $1 AND c.tipo = 'renta' AND c.titulo_id = t.id AND c.vigente_hasta > now()
@@ -102,7 +103,7 @@ compras.post('/compras', async (req, res) => {
       const { rows } = await cliente.query(
         `WITH inicio AS (
            SELECT greatest(now(), max(vigente_hasta)) AS desde
-             FROM compras WHERE usuario_id = $1 AND tipo = 'membresia')
+             FROM compras WHERE usuario_id = $1 AND tipo = 'membresia' AND cancelada_en IS NULL)
          INSERT INTO compras (usuario_id, tipo, plan_id, periodo, monto, vigente_desde, vigente_hasta)
          SELECT $1, 'membresia', p.id, $3::varchar,
                 CASE $3::varchar WHEN 'anual' THEN p.precio_anual WHEN 'semestral' THEN p.precio_semestral ELSE p.precio_mensual END,
@@ -159,6 +160,21 @@ compras.post('/titulos/:id/ver', async (req, res) => {
     }
     const { rows } = await cliente.query('UPDATE titulos SET vistas = vistas + 1 WHERE id = $1 RETURNING vistas', [titulo.id])
     return [200, { vistas: rows[0].vistas, renta }]
+  })
+  res.status(status).json(cuerpo)
+})
+
+// Cancelar el plan: el que está en curso termina en este momento y los programados ya no empiezan.
+// Siguen en el historial, marcados como cancelados. Es simulado: no hay reembolso.
+compras.post('/compras/cancelar-plan', async (req, res) => {
+  const [status, cuerpo] = await enTransaccion(req.usuarioId, async (cliente) => {
+    const { rowCount } = await cliente.query(
+      `UPDATE compras SET cancelada_en = now()
+        WHERE usuario_id = $1 AND tipo = 'membresia' AND cancelada_en IS NULL AND vigente_hasta > now()`,
+      [req.usuarioId],
+    )
+    if (rowCount === 0) return [409, { error: 'No tienes un plan en curso ni programado.' }]
+    return [200, { cancelados: rowCount }]
   })
   res.status(status).json(cuerpo)
 })

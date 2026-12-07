@@ -7,7 +7,8 @@
   --borde: #232c40;
   --texto: #ece8df;
   --texto-suave: #98a1b3;
-  --acento: #f0b13c;
+  --acento: #e8414b; /* rojo: botones principales, foco, logo y enlaces activos */
+  --dorado: #f0b13c; /* segundo color: plan Oro y detalles */
   --titulos: 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', sans-serif;
   --cuerpo: 'Instrument Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
   --margen-izq: max(16px, env(safe-area-inset-left, 0px), 4vw);
@@ -947,7 +948,6 @@ button {
   padding: 28px clamp(18px, 5vw, 32px) 32px;
 }
 
-.sesion-caja h2,
 .planes h2 {
   margin: 0;
   padding-right: 40px;
@@ -1042,7 +1042,7 @@ button {
 }
 
 /* El contenido va encima del mosaico */
-.pagina-sesion > :not(.mosaico) {
+.pagina-sesion > :not(.mosaico, dialog) {
   position: relative;
   z-index: 1;
 }
@@ -1062,7 +1062,9 @@ button {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, rgb(14 19 32 / 0.72) 0%, rgb(14 19 32 / 0.9) 60%, var(--fondo) 100%);
+  background:
+    radial-gradient(ellipse at 50% 110%, rgb(232 65 75 / 0.38) 0%, rgb(232 65 75 / 0) 55%),
+    radial-gradient(ellipse at center, rgb(14 19 32 / 0.62) 0%, rgb(14 19 32 / 0.88) 60%, var(--fondo) 100%);
 }
 
 .mosaico-fila {
@@ -1090,16 +1092,181 @@ button {
   }
 }
 
-.suscribete {
+/* Barra de la página sin sesión: logo a la izquierda, cuenta arriba a la derecha */
+.pagina-sesion > .sesion-barra {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px var(--margen-der) 0 var(--margen-izq);
+}
+
+.sesion-botones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sesion-botones .btn {
+  padding: 7px 16px;
+  font-size: 14px;
+}
+
+.bienvenida {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 680px;
   text-align: center;
 }
 
-.suscribete h2 {
-  padding-right: 0;
+.bienvenida h2 {
+  margin: 0;
+  font: 900 clamp(44px, 8vw, 84px) / 0.95 var(--titulos);
+  text-transform: uppercase;
+  text-shadow: 0 6px 40px rgb(0 0 0 / 0.6);
 }
 
-.suscribete .btn {
+.bienvenida p {
+  margin: 0;
+  color: var(--texto);
+  font-size: clamp(16px, 2.2vw, 19px);
+}
+
+.sesion-ventana {
+  width: min(440px, calc(100% - 24px));
+}
+
+.sesion-ventana h2 {
+  margin: 0;
+  padding-right: 40px;
+  font: 900 40px/1 var(--titulos);
+  text-transform: uppercase;
+}
+
+.btn-rojo {
   justify-content: center;
+  background: var(--acento);
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(232 65 75 / 0.28);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.btn-rojo:hover {
+  background: #f25a63;
+  transform: translateY(-1px);
+}
+
+.btn-rojo:disabled {
+  opacity: 0.7;
+  transform: none;
+  cursor: progress;
+}
+
+.btn-grande {
+  padding: 14px 34px;
+  font-size: 17px;
+}
+
+/* ── Perfil ── */
+.perfil {
+  max-width: 980px;
+}
+
+.perfil-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--acento), var(--dorado));
+  color: #fff;
+  font: 900 36px/1 var(--titulos);
+  box-shadow: 0 10px 30px rgb(232 65 75 / 0.3);
+}
+
+.perfil-cabecera h2 {
+  margin: 0;
+  font: 800 clamp(32px, 4vw, 44px) / 1 var(--titulos);
+}
+
+.perfil-cabecera p {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.perfil-bloque {
+  display: grid;
+  gap: 12px;
+  padding: 22px clamp(16px, 3vw, 28px);
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--acento);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.perfil-bloque h3 {
+  margin: 0;
+  font: 800 26px/1 var(--titulos);
+  text-transform: uppercase;
+}
+
+.perfil-bloque p {
+  margin: 0;
+}
+
+.perfil-bloque .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.texto-plata {
+  color: #d3d8e0;
+}
+
+.texto-oro {
+  color: var(--dorado);
+}
+
+.texto-diamante {
+  color: #9ad8ff;
+}
+
+.perfil-titulos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perfil-titulos li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--fondo);
+}
+
+.perfil-titulos span {
+  color: var(--texto-suave);
+  font-size: 14px;
 }
 
 /* /planes sin sesión: barra sencilla con el logo y el botón para entrar */
@@ -1115,12 +1282,6 @@ button {
   padding: 20px var(--margen-der) 0 var(--margen-izq);
 }
 
-.sesion-caja {
-  width: min(420px, 100%);
-  border-radius: 10px;
-  background: var(--superficie);
-  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
-}
 
 .planes {
   display: grid;
@@ -1156,7 +1317,7 @@ button {
 }
 
 .plan-oro {
-  --color-plan: var(--acento);
+  --color-plan: var(--dorado);
 }
 
 .plan-diamante {

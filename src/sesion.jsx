@@ -9,7 +9,8 @@ import { agregarFavorito, getFavoritos, getYo, logout, quitarFavorito } from './
 //   yo               datos de la sesión o null
 //   cargandoSesion   true mientras se pregunta al backend al abrir la página
 //   recargarYo()     vuelve a pedir yo (después de entrar, comprar, contratar o ver) y lo devuelve
-//   abrirModalAuth(modo)  muestra el formulario de cuenta: 'login' (por defecto) o 'registro'
+//   abrirModalAuth(modo)  abre la ventana de cuenta: 'login' (por defecto) o 'registro'
+//   authAbierto, cerrarModalAuth()  si la ventana de cuenta está abierta, y cerrarla
 //   cerrarSesion()   cierra la sesión en el backend y deja yo en null
 //   modoAuth, setModoAuth  pestaña activa del formulario de cuenta
 //   favoritos        ids de Mi lista (F7), de GET /api/favoritos; vacía sin sesión
@@ -22,6 +23,7 @@ export function SesionProvider({ children }) {
   const [yo, setYo] = useState(null)
   const [cargandoSesion, setCargandoSesion] = useState(true)
   const [modoAuth, setModoAuth] = useState('login')
+  const [authAbierto, setAuthAbierto] = useState(false)
   const [favoritos, setFavoritos] = useState([])
   const [aviso, setAviso] = useState(null)
 
@@ -46,12 +48,12 @@ export function SesionProvider({ children }) {
     recargarYo()
   }, [recargarYo])
 
-  // Sin sesión, el formulario de cuenta es la primera pantalla: aquí solo se elige la pestaña
-  // y se sube al inicio de la página para que se vea.
+  // Sin sesión, la ventana de cuenta se abre desde los botones de arriba a la derecha.
   const abrirModalAuth = useCallback((modo = 'login') => {
     setModoAuth(modo)
-    window.scrollTo({ top: 0 })
+    setAuthAbierto(true)
   }, [])
+  const cerrarModalAuth = useCallback(() => setAuthAbierto(false), [])
 
   // Mi lista (F7): se pide al backend cada vez que cambia el usuario; sin sesión queda vacía.
   const idUsuario = yo?.usuario?.id
@@ -95,6 +97,7 @@ export function SesionProvider({ children }) {
     await logout()
     setYo(null)
     setModoAuth('login')
+    setAuthAbierto(false)
   }, [])
 
   const valor = useMemo(
@@ -103,6 +106,8 @@ export function SesionProvider({ children }) {
       cargandoSesion,
       recargarYo,
       abrirModalAuth,
+      authAbierto,
+      cerrarModalAuth,
       cerrarSesion,
       modoAuth,
       setModoAuth,
@@ -111,7 +116,7 @@ export function SesionProvider({ children }) {
       mostrarAviso,
       cerrarAviso,
     }),
-    [yo, cargandoSesion, recargarYo, abrirModalAuth, cerrarSesion, modoAuth, favoritos, alternarFavorito, mostrarAviso, cerrarAviso],
+    [yo, cargandoSesion, recargarYo, abrirModalAuth, authAbierto, cerrarModalAuth, cerrarSesion, modoAuth, favoritos, alternarFavorito, mostrarAviso, cerrarAviso],
   )
   return (
     <ContextoSesion.Provider value={valor}>

@@ -57,7 +57,7 @@ auth.get('/auth/yo', requiereSesion, async (req, res) => {
       `SELECT p.clave AS plan, p.nombre, p.nivel, c.periodo,
               c.vigente_desde AS "vigenteDesde", c.vigente_hasta AS "vigenteHasta"
          FROM compras c JOIN planes p ON p.id = c.plan_id
-        WHERE c.usuario_id = $1 AND c.tipo = 'membresia' AND c.vigente_hasta > now()
+        WHERE c.usuario_id = $1 AND c.tipo = 'membresia' AND c.cancelada_en IS NULL AND c.vigente_hasta > now()
         ORDER BY c.vigente_desde`,
       [id],
     ),

@@ -342,3 +342,34 @@ test('B5: dos clics al mismo tiempo no crean dos compras ni dos planes encimados
   const [primero, segundo] = [a, b].sort((x, y) => new Date(x.vigenteDesde) - new Date(y.vigenteDesde))
   assert.equal(segundo.vigenteDesde, primero.vigenteHasta)
 })
+
+test('B5: cancelar el plan quita el acceso y los planes programados, y queda en el historial', { skip: sinBase }, async () => {
+  const { cookie } = await pedir('POST', '/auth/registro', { cuerpo: { nombre: 'Juli', email: correoPrueba(), password: 'secreta123' } })
+  assert.equal((await pedir('POST', '/compras/cancelar-plan')).status, 401)
+  assert.equal((await pedir('POST', '/compras/cancelar-plan', { cookie })).status, 409)
+
+  const dePlata = await tituloDeNivel(1)
+  await pedir('POST', '/compras', { cuerpo: { tipo: 'membresia', plan: 'plata', periodo: 'mensual' }, cookie })
+  await pedir('POST', '/compras', { cuerpo: { tipo: 'membresia', plan: 'oro', periodo: 'anual' }, cookie })
+  await pedir('POST', '/compras', { cuerpo: { tipo: 'renta', tituloId: 'dune' }, cookie })
+  assert.equal((await pedir('POST', `/titulos/${dePlata}/ver`, { cookie })).status, 200)
+
+  const cancelar = await pedir('POST', '/compras/cancelar-plan', { cookie })
+  assert.equal(cancelar.status, 200)
+  assert.equal(cancelar.datos.cancelados, 2)
+
+  const yo = (await pedir('GET', '/auth/yo', { cookie })).datos
+  assert.equal(yo.membresia, null)
+  assert.deepEqual(yo.programadas, [])
+  assert.equal(yo.rentas.length, 1, 'la renta no se cancela')
+  assert.equal((await pedir('POST', `/titulos/${dePlata}/ver`, { cookie })).status, 403)
+  assert.equal((await pedir('POST', '/compras/cancelar-plan', { cookie })).status, 409)
+
+  const historial = (await pedir('GET', '/compras', { cookie })).datos
+  assert.equal(historial.filter((c) => c.tipo === 'membresia' && c.canceladaEn).length, 2)
+
+  // Un plan nuevo empieza ya, sin esperar a los cancelados
+  const nuevo = (await pedir('POST', '/compras', { cuerpo: { tipo: 'membresia', plan: 'diamante', periodo: 'mensual' }, cookie })).datos
+  assert.ok(cercaDe(nuevo.vigenteDesde, 0))
+  await pool.query('UPDATE titulos SET vistas = vistas - 1 WHERE id = $1', [dePlata])
+})
