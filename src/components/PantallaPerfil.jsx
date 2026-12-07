@@ -43,7 +43,7 @@ function PantallaPerfil({ catalogo, onVerPlanes }) {
         </p>
       )}
 
-      <div className="perfil-bloque">
+      <div className={`perfil-bloque bloque-${membresia?.plan ?? 'sin-plan'}`}>
         <h3>Mi plan</h3>
         {membresia ? (
           <p>

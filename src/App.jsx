@@ -27,6 +27,22 @@ const vistaDeRuta = () => {
   return Object.keys(RUTAS).find((vista) => RUTAS[vista] === ruta) ?? 'inicio'
 }
 
+// Luz ambiental: la imagen del título destacado, desenfocada detrás de la página.
+// Se guardan las dos últimas para que la nueva aparezca encima de la anterior sin parpadeo.
+function Ambiente({ item }) {
+  const [capas, setCapas] = useState([])
+  useEffect(() => {
+    if (item?.imagen) setCapas((antes) => [...antes.filter((c) => c !== item.imagen).slice(-1), item.imagen])
+  }, [item?.imagen])
+  return (
+    <div className="ambiente" aria-hidden="true">
+      {capas.map((imagen) => (
+        <span key={imagen} style={{ backgroundImage: `url(${imagen})` }} />
+      ))}
+    </div>
+  )
+}
+
 function App() {
   // Estado de la aplicación
   const [vista, setVista] = useState(vistaDeRuta) // inicio | series | peliculas | milista | planes | perfil
@@ -35,6 +51,7 @@ function App() {
   const [genero, setGenero] = useState('todos')
   const [plan, setPlan] = useState('todos')
   const [abierto, setAbierto] = useState(null) // id del título en el detalle
+  const [ambiente, setAmbiente] = useState(null) // título que tiñe el fondo (el del banner)
 
   // Sesión (F3): yo, cargandoSesion y cerrarSesion vienen del contexto global (src/sesion.jsx).
   // Mi lista (F7) también vive ahí: viene de /api/favoritos, ya no de localStorage.
@@ -226,7 +243,8 @@ function App() {
   } else {
     // Inicio, Series o Películas (R1, R4)
     // En Inicio el banner rota por todo el catálogo; en Series y Películas muestra uno fijo.
-    const destacados = vista === 'inicio' ? catalogo : [porId(DESTACADO[vista]) ?? base[0]].filter(Boolean)
+    // En Inicio el banner gira entre los 8 más vistos (el catálogo ya viene ordenado por vistas)
+    const destacados = vista === 'inicio' ? catalogo.slice(0, 8) : [porId(DESTACADO[vista]) ?? base[0]].filter(Boolean)
     // Una fila por género, solo si tiene al menos 3 títulos
     const filasGenero = generosVista
       .map((g) => ({ genero: g, items: base.filter((item) => item.genres.includes(g)) }))
@@ -242,6 +260,7 @@ function App() {
             favoritos={favoritos}
             onFavorito={alternarFavorito}
             onAbrir={setAbierto}
+            onCambio={setAmbiente}
           />
         )}
         <div className="filas">
@@ -304,6 +323,7 @@ function App() {
         proximo={yo.programadas?.[0]}
         onSalir={salir}
       />
+      <Ambiente item={ambiente ?? catalogo[0]} />
       <main>{contenido}</main>
       <ModalDetalle
         item={itemAbierto}
